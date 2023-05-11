@@ -61,9 +61,9 @@
     <profiles>
         <profile>
             <!-- 宿州墉桥 -->
-            <id>suzhou_yougqiao</id>
+            <id>suzhou_yongqiao</id>
             <properties>
-                <profiles.active>suzhou_yougqiao</profiles.active>
+                <profiles.active>suzhou_yongqiao</profiles.active>
             </properties>
         </profile>
         <profile>
