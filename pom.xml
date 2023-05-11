@@ -16,49 +16,18 @@
             <artifactId>iot_epc_common</artifactId>
             <version>${iot_epc_common.version}</version>
         </dependency>
-        <!--utgard start opc da通讯协议包-->
+        <!--utgard start opc ua通讯协议包-->
         <dependency>
-            <groupId>org.openscada.external</groupId>
-            <artifactId>org.openscada.external.jcifs</artifactId>
-            <version>${external.jcifs.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.bouncycastle</groupId>
-                    <artifactId>bcprov-jdk15on</artifactId>
-                </exclusion>
-            </exclusions>
+            <groupId>org.eclipse.milo</groupId>
+            <artifactId>sdk-client</artifactId>
+            <version>0.6.3</version>
         </dependency>
         <dependency>
-            <groupId>org.openscada.jinterop</groupId>
-            <artifactId>org.openscada.jinterop.core</artifactId>
-            <version>${jinterop.core.version}</version>
+            <groupId>org.eclipse.milo</groupId>
+            <artifactId>sdk-server</artifactId>
+            <version>0.6.3</version>
         </dependency>
-        <dependency>
-            <groupId>org.openscada.jinterop</groupId>
-            <artifactId>org.openscada.jinterop.deps</artifactId>
-            <version>${jinterop.deps.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.bouncycastle</groupId>
-                    <artifactId>bcprov-jdk15on</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.openscada.utgard</groupId>
-            <artifactId>org.openscada.opc.dcom</artifactId>
-            <version>${opc.dcom.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openscada.utgard</groupId>
-            <artifactId>org.openscada.opc.lib</artifactId>
-            <version>${opc.lib.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk16</artifactId>
-            <version>${bcprov-jdk16.version}</version>
-        </dependency>
+
     </dependencies>
 
 
@@ -81,7 +50,7 @@
                 <filtering>true</filtering>
                 <includes>
                     <!--引入所需环境的配置文件-->
-<!--                    <include>application.yml</include>-->
+                    <!--                    <include>application.yml</include>-->
                     <include>application-${profiles.active}.yml</include>
                 </includes>
             </resource>
@@ -112,8 +81,6 @@
             </properties>
         </profile>
     </profiles>
-
-
 
 
 </project>

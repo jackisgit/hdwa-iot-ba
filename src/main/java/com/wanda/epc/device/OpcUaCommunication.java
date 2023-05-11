@@ -1,0 +1,245 @@
+package com.wanda.epc.device;
+
+import com.alibaba.fastjson.JSON;
+import com.wanda.epc.param.DeviceMessage;
+import com.wanda.epc.param.DispatchResult;
+import com.wanda.epc.util.ConvertUtil;
+import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
+import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
+import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
+import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedDataItem;
+import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedSubscription;
+import org.eclipse.milo.opcua.stack.core.BuiltinDataType;
+import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
+import org.eclipse.milo.opcua.stack.core.types.builtin.*;
+import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+import javax.annotation.PostConstruct;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint;
+
+/**
+ * @program: iot_dapc
+ * @description: opc通讯协议
+ * @author: Liurs
+ * @create: 2022-09-13 11:23
+ **/
+@Service
+public class OpcUaCommunication extends BaseDevice {
+
+    private final static Logger logger = LoggerFactory.getLogger(OpcUaCommunication.class);
+
+    @Autowired
+    CommonDevice commonDevice;
+
+    @Value("${epc.gcId}")
+    private String gcId;
+
+    @Value("${epc.gatewayId}")
+    private String gatewayId;
+
+    private  String clientId = "IOT-EPC-Pj3505030030-"+gatewayId;
+    /**
+     * 身份验证
+     */
+    private static IdentityProvider identityProvider ;
+
+    /**
+     * 端点URL
+     */
+    @Value("${opc.endPointUrl}")
+    private String endPointUrl;
+
+    private static OpcUaClient opcClient;
+
+    @PostConstruct
+    public OpcUaClient init() {
+        try {
+            identityProvider = new AnonymousProvider();
+//        identityProvider = new UsernameProvider(userName,passWord);
+            opcClient = OpcUaClient.create(endPointUrl,
+                    end ->
+                            end.stream()
+                                    .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+                                    .findFirst()
+                    ,configBuilder ->
+                            configBuilder
+                                    .setApplicationName(LocalizedText.english("OpcUaClient"))
+                                    .setApplicationUri("urn:eclipse:milo:client")
+                                    .setIdentityProvider(identityProvider)
+                                    .setRequestTimeout(uint(5000))
+                                    .build());
+            opcClient.connect().get();
+            processData();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public boolean process(String identifier) throws Exception {
+        int namespaceIndex = 2;
+        NodeId nodeId = new NodeId(namespaceIndex,identifier);
+        String valueResult ;
+        //读取节点数据
+        try {
+            DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
+            valueResult = String.valueOf(value.getValue().getValue());
+            logger.info("采集反馈%%%%%%%%%%%%%%%%%%"+identifier + ": " + String.valueOf(value.getValue().getValue())+"%%%%%%%%%%%%%%%%%%");
+            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
+            if (!CollectionUtils.isEmpty(deviceParamListMap)){
+                for (DeviceMessage deviceMessage : deviceMessagesList){
+                    deviceMessage.setValue(valueResult);
+                    sendMessage(deviceMessage);
+                }
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean processData() throws Exception {
+        int namespaceIndex = 2;
+        int size = deviceParamListMap.size();
+        for (String identifier :deviceParamListMap.keySet()){
+            NodeId nodeId = new NodeId(namespaceIndex,identifier);
+            String valueResult ;
+            //读取节点数据
+            try {
+                DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
+                valueResult = String.valueOf(value.getValue().getValue());
+                logger.info("同步采集 ==================="+identifier + ": " + String.valueOf(value.getValue().getValue())+"===================");
+                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
+                if (!CollectionUtils.isEmpty(deviceParamListMap)){
+                    for (DeviceMessage deviceMessage : deviceMessagesList){
+                        deviceMessage.setValue(valueResult);
+                        sendMessage(deviceMessage);
+                    }
+                }
+                size = size -1;
+                logger.info("剩余同步数据"+size);
+            }catch (Exception e){
+                e.printStackTrace();
+            }
+        }
+        try {
+            //创建订阅
+            ManagedSubscription subscription = ManagedSubscription.create(opcClient);
+            List<NodeId> nodeIdList = new ArrayList<>();
+            for (String identifier :deviceParamListMap.keySet()){
+                nodeIdList.add(new NodeId(2, identifier));
+            }
+            //监听
+            List<ManagedDataItem> dataItemList = subscription.createDataItems(nodeIdList);
+            for (ManagedDataItem managedDataItem : dataItemList) {
+                managedDataItem.addDataValueListener((t) -> {
+                    String identifier = managedDataItem.getNodeId().getIdentifier().toString();
+                    String value = t.getValue().getValue().toString();
+                    logger.info("==================="+identifier + ": " + String.valueOf(value)+"===================");
+                    List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
+                    if (!CollectionUtils.isEmpty(deviceParamListMap)){
+                        for (DeviceMessage deviceMessage : deviceMessagesList){
+                            deviceMessage.setValue(value);
+                            sendMessage(deviceMessage);
+                        }
+                    }
+                });
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return true;
+    }
+
+    @Override
+    public void sendMessage(DeviceMessage dm) {
+        if (dm != null){
+            commonDevice.sendMessage(dm);
+        }
+    }
+    public void syncRedis() {
+        Set<String> keys = redisUtil.scan("data."+ "Pj" + gcId + "." + gatewayId + ".*");
+        if (!CollectionUtils.isEmpty(keys)) {//data.开头的
+            for (String key : keys) {
+                DeviceMessage dm = JSON.parseObject(JSON.toJSONString(redisUtil.get(key)), DeviceMessage.class);
+                logger.info("开始同步{}的数据值为{},", dm.getEqId() + dm.getParamId(), dm.getValue());
+                dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
+                commonDevice.sendAllMessage(dm);
+            }
+        }
+    }
+
+
+    @Async
+    @Override
+    public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws Exception {
+        DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
+        if (deviceMessage!=null){
+            String outParamId = deviceMessage.getOutParamId();
+            logger.info("控制指令：==================="+outParamId+"+++++++++++++++++++"+value);
+            NodeId nodeId = new NodeId(2, outParamId);
+            NodeId serverNode = opcClient.getAddressSpace().getVariableNode(nodeId).getDataType();
+            BuiltinDataType type = BuiltinDataType.fromNodeId(serverNode);
+            DataValue nowValue = new DataValue(readVariant(type, value), null, null);
+            //写入节点数据
+            StatusCode statusCode = opcClient.writeValue(nodeId, nowValue).join();
+            logger.info("{}：{}控制结果：==================={}+++++++++++++++++++",outParamId, value, statusCode.isGood());
+            commonDevice.feedback(message);
+            //采集
+            if (statusCode.isGood()){
+                process(outParamId);
+            }
+        }
+    }
+
+    @Override
+    public boolean processData(String... obj) throws Exception {
+        return false;
+    }
+
+    /***
+     * @Description
+     * @param type 类型
+     * @return
+     * @throws
+     */
+    public Variant readVariant(BuiltinDataType type, String value) {
+        Variant nowValue = null;
+        switch (type.toString()) {
+            case "Int64":
+                nowValue = new Variant(Integer.parseInt(value));
+                break;
+            case "Boolean":
+                Boolean v = value.equals("1.0") ? true:false;
+                nowValue = new Variant(v);
+                break;
+            case "Short":
+                nowValue = new Variant(Short.parseShort(value));
+                break;
+            case "String":
+                nowValue = new Variant(value);
+                break;
+            case "Float":
+                nowValue = new Variant(Float.parseFloat(value));
+                break;
+            case "UByte":
+                nowValue = new Variant(UByte.valueOf(value));
+                break;
+        }
+        return nowValue;
+    }
+
+}

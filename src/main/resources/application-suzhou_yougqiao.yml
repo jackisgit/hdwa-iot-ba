@@ -18,7 +18,7 @@ spring:
     port: 16379
     password:
 
-beanName: opcCommunicationAsync
+beanName: opcUaCommunication
 
 server:
   port: 9030
@@ -28,13 +28,17 @@ epc:
   gcId: 3413020010
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
+
+#opc:
+#  host: 192.168.13.100
+#  user: administrator
+#  password: wanda@1234
+#  #域 为空即可
+#  domain: ""
+#  #注册表id
+#  clsid: 6764a030-070c-11d3-81d6-0060975858be
+#  progId: ""
+#updateRate: 5000
+
 opc:
-  host: 192.168.13.100
-  user: administrator
-  password: wanda@1234
-  #域 为空即可
-  domain: ""
-  #注册表id
-  clsid: 6764a030-070c-11d3-81d6-0060975858be
-  progId: ""
-updateRate: 5000
+  endPointUrl: opc.tcp://192.168.13.100:49320

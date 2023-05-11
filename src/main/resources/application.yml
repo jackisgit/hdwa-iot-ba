@@ -1,8 +1,8 @@
 mqtt:
-  hostUrl: tcp://10.117.32.90:1883
+  hostUrl: tcp://127.0.0.1:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3413020010-${spring.profiles.active}
+  client-id: IOT-EPC-Pj3505030030-BA-OPCUA0
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -11,13 +11,19 @@ mqtt:
   sendtopic: project/gcId/report
   setdownTopic: cloud/gcid/setdown
 
+epc:
+  gatewayId: BA
+  gcId: 3505030030
+  subsystem: ryxt/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 40
+
 spring:
-  profiles:
-    active: ba
-    #redis配置
   redis:
-    host: 10.117.32.90
+    host: 127.0.0.1
     port: 16379
     password:
 
-beanName: opcCommunicationAsync
+beanName: opcUaCommunication
+
+opc:
+  endPointUrl: opc.tcp://127.0.0.1:49320

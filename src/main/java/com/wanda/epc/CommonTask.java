@@ -1,6 +1,6 @@
 package com.wanda.epc;
 
-import com.wanda.epc.device.OpcCommunicationAsync;
+import com.wanda.epc.device.OpcUaCommunication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -17,11 +17,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class CommonTask {
 
     @Autowired
-    private OpcCommunicationAsync device;// opc
+    private OpcUaCommunication device;// opc
 
-    @Scheduled(cron = "0/15 * * * * ?")
-    public boolean processControlData() throws Exception {
-        device.syncRedisControl();
+    @Scheduled(cron = "0 */1 * * * ?")
+    public Boolean syncRedis() throws Exception {
+        device.syncRedis();
         return true;
     }
 
