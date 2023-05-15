@@ -10,6 +10,10 @@
 
     <artifactId>iot_epc_ba</artifactId>
 
+    <properties>
+        <filName>IEPC_BA</filName>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.wanda.epc</groupId>
@@ -30,57 +34,53 @@
 
     </dependencies>
 
+    <!--        &lt;!&ndash; 定义变量配置文件的地址 &ndash;&gt;-->
+    <!--        <resources>-->
+    <!--            <resource>-->
+    <!--                <directory>src/main/resources</directory>-->
+    <!--                <excludes>-->
+    <!--                    &lt;!&ndash;先排除application开头的配置文件&ndash;&gt;-->
+    <!--                    <exclude>application*.yml</exclude>-->
+    <!--                </excludes>-->
+    <!--            </resource>-->
+    <!--            <resource>-->
+    <!--                <directory>src/main/resources</directory>-->
+    <!--                &lt;!&ndash;filtering 需要设置为 true，这样在include的时候，才会把-->
+    <!--                配置文件中的@env@ 这个maven`变量`替换成当前环境的对应值  &ndash;&gt;-->
+    <!--                <filtering>true</filtering>-->
+    <!--                <includes>-->
+    <!--                    &lt;!&ndash;引入所需环境的配置文件&ndash;&gt;-->
+    <!--                    &lt;!&ndash;                    <include>application.yml</include>&ndash;&gt;-->
+    <!--                    <include>application-${profiles.active}.yml</include>-->
+    <!--                </includes>-->
+    <!--            </resource>-->
+    <!--        </resources>-->
 
-    <build>
-        <finalName>IEPC_BA</finalName>
+    <!--    </build>-->
 
-        <!-- 定义变量配置文件的地址 -->
-        <resources>
-            <resource>
-                <directory>src/main/resources</directory>
-                <excludes>
-                    <!--先排除application开头的配置文件-->
-                    <exclude>application*.yml</exclude>
-                </excludes>
-            </resource>
-            <resource>
-                <directory>src/main/resources</directory>
-                <!--filtering 需要设置为 true，这样在include的时候，才会把
-                配置文件中的@env@ 这个maven`变量`替换成当前环境的对应值  -->
-                <filtering>true</filtering>
-                <includes>
-                    <!--引入所需环境的配置文件-->
-                    <!--                    <include>application.yml</include>-->
-                    <include>application-${profiles.active}.yml</include>
-                </includes>
-            </resource>
-        </resources>
-
-    </build>
-
-    <profiles>
-        <profile>
-            <!-- 宿州墉桥 -->
-            <id>suzhou_yongqiao</id>
-            <properties>
-                <profiles.active>suzhou_yongqiao</profiles.active>
-            </properties>
-        </profile>
-        <profile>
-            <!-- 漳州台商 -->
-            <id>zhangzhou_taishang</id>
-            <properties>
-                <profiles.active>zhangzhou_taishang</profiles.active>
-            </properties>
-        </profile>
-        <profile>
-            <!-- 添加广场环境配置 -->
-            <id>XX</id>
-            <properties>
-                <profiles.active>XX</profiles.active>
-            </properties>
-        </profile>
-    </profiles>
+    <!--    <profiles>-->
+    <!--        <profile>-->
+    <!--            &lt;!&ndash; 宿州墉桥 &ndash;&gt;-->
+    <!--            <id>suzhou_yongqiao</id>-->
+    <!--            <properties>-->
+    <!--                <profiles.active>suzhou_yongqiao</profiles.active>-->
+    <!--            </properties>-->
+    <!--        </profile>-->
+    <!--        <profile>-->
+    <!--            &lt;!&ndash; 漳州台商 &ndash;&gt;-->
+    <!--            <id>zhangzhou_taishang</id>-->
+    <!--            <properties>-->
+    <!--                <profiles.active>zhangzhou_taishang</profiles.active>-->
+    <!--            </properties>-->
+    <!--        </profile>-->
+    <!--        <profile>-->
+    <!--            &lt;!&ndash; 添加广场环境配置 &ndash;&gt;-->
+    <!--            <id>XX</id>-->
+    <!--            <properties>-->
+    <!--                <profiles.active>XX</profiles.active>-->
+    <!--            </properties>-->
+    <!--        </profile>-->
+    <!--    </profiles>-->
 
 
 </project>
