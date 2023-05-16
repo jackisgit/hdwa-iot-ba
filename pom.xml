@@ -10,7 +10,7 @@
 
     <artifactId>iot_epc_ba</artifactId>
     <properties>
-        <filName>screen_wall</filName>
+        <filName>IEPC_BA</filName>
     </properties>
 
     <dependencies>
