@@ -9,9 +9,6 @@
     </parent>
 
     <artifactId>iot_epc_ba</artifactId>
-    <properties>
-        <filName>IEPC_BA</filName>
-    </properties>
 
     <dependencies>
         <dependency>
@@ -63,5 +60,9 @@
             <version>${bcprov-jdk16.version}</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <finalName>IEPC_BA</finalName>
+    </build>
 
 </project>
