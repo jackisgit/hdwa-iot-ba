@@ -13,8 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * @dlassname: OPCAutoReconnectListener
  * @description: 重连监听
- * @author: TY
- * @date: 2021-07-05 14:48
+ * @date: 2023-05-29 14:48
  */
 @Slf4j
 @Component
