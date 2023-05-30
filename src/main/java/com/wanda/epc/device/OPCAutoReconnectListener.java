@@ -22,15 +22,5 @@ public class OPCAutoReconnectListener implements AutoReconnectListener {
     @Override
     public void stateChanged(AutoReconnectState state) {
         log.info("[链路状态:]{}", state);
-//        if (!AutoReconnectState.CONNECTING.equals(state)) {
-//            try {
-//
-//                OpcCommunicationAsync opcCommunicationAsync =
-//                    (OpcCommunicationAsync)SpringUtils.getApplicationContext().getBean("OpcCommunicationAsync");
-//                opcCommunicationAsync.init();
-//            } catch (Exception e) {
-//                log.info("启动时无需重连");
-//            }
-//        }
     }
 }

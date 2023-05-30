@@ -1,9 +1,7 @@
 package com.wanda.epc.device;
 
-import cn.hutool.core.convert.Convert;
 import cn.hutool.json.JSONUtil;
 import com.wanda.epc.config.OpcConfig;
-import com.wanda.epc.constant.Common;
 import com.wanda.epc.param.DeviceMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.jinterop.dcom.common.JIException;
