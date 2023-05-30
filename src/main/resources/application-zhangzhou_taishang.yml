@@ -1,15 +1,3 @@
-spring:
-    #redis配置
-  redis:
-    host: 10.117.32.90
-    port: 16379
-    password:
-
-beanName: opcCommunicationAsync
-
-server:
-  port: 9031
-
 mqtt:
   hostUrl: tcp://10.117.32.90:1883
   username: admin
@@ -22,6 +10,18 @@ mqtt:
   qos: 1
   sendtopic: project/gcId/report
   setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.117.32.90
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
 
 #广场ID及GatewayId
 epc:
