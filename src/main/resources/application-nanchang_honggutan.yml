@@ -1,4 +1,4 @@
-#阜阳颍州
+#南昌红谷滩
 mqtt:
   hostUrl: tcp://10.11.13.204:1883
   username: admin

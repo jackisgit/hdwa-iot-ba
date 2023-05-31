@@ -1,3 +1,4 @@
+#济南魏家庄
 mqtt:
   hostUrl: tcp://10.8.14.155:1883
   username: admin
@@ -29,9 +30,9 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 192.168.1.100
+  host: 127.0.0.1
   user: administrator
-  password: wjz12345
+  password: wanda@1234
   #域 为空即可
   domain: ""
   #注册表id
