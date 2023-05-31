@@ -1,0 +1,40 @@
+#湖州吴兴
+mqtt:
+  hostUrl: tcp://10.123.65.225:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3305021010-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.123.65.225
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3305021010
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 192.169.110.203
+  user: administrator
+  password: D_r20161229
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 6E6170F0-FF2D-11D2-8087-00105AA8F840
+  progId: ""
