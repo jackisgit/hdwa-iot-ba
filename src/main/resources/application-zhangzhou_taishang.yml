@@ -21,7 +21,7 @@ spring:
 beanName: opcCommunication
 
 server:
-  port: 9031
+  port: 9030
 
 #广场ID及GatewayId
 epc:
