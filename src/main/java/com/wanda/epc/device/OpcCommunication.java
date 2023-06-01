@@ -3,6 +3,7 @@ package com.wanda.epc.device;
 import cn.hutool.json.JSONUtil;
 import com.wanda.epc.config.OpcConfig;
 import com.wanda.epc.param.DeviceMessage;
+import com.wanda.epc.util.ConvertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jinterop.dcom.common.JIException;
 import org.jinterop.dcom.common.JISystem;
@@ -98,28 +99,41 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 logger.info("========================采集测点在OPCServer全部没有=========================");
             }
         }
-        try {
-            Map<Item, ItemState> read = this.group.read(true, items);
-            for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
-                Item item = entry.getKey();
-                String value = readItem(item);
-                logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
-                if (StringUtils.isEmpty(value)){
-                    logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
-                    continue;
-                }
-                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
-                if (!CollectionUtils.isEmpty(deviceParamListMap)){
-                    for (DeviceMessage deviceMessage : deviceMessagesList){
-                        deviceMessage.setValue(value);
-                        sendMessage(deviceMessage);
-                    }
+        Map<Item, ItemState> read = this.group.read(true, items);
+        for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
+            Item item = entry.getKey();
+            String value = readItem(item);
+            logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
+            if (StringUtils.isEmpty(value)){
+                logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
+                continue;
+            }
+            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
+            if (!CollectionUtils.isEmpty(deviceParamListMap)){
+                for (DeviceMessage deviceMessage : deviceMessagesList){
+                    deviceMessage.setValue(value);
+                    sendMessage(deviceMessage);
                 }
             }
-        } catch (Exception e) {
-
         }
+        manualAutoSetStatus();
         return true;
+    }
+
+    private void manualAutoSetStatus(){
+        Set<String> keys = redisUtil.scan("manualAutoSet*");
+        if (!CollectionUtils.isEmpty(keys)){
+            for (String key:keys){
+                String manualAutoSetValue = String.valueOf(redisUtil.get(key));
+                String[] split = key.split("-");
+                DeviceMessage deviceMessage = new DeviceMessage();
+                deviceMessage.setValue(manualAutoSetValue);
+                deviceMessage.setEqId(split[0]);
+                deviceMessage.setParamId(Integer.valueOf(split[1]));
+                deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
+                sendMessage(deviceMessage);
+            }
+        }
     }
 
     /**
@@ -158,7 +172,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         }catch (Exception e){
             logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
         }
-
     }
 
     @Override
