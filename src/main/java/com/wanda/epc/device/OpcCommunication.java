@@ -103,14 +103,14 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
             Item item = entry.getKey();
             String value = readItem(item);
-            logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
-            if (StringUtils.isEmpty(value)){
-                logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
+            logger.info("===================" + item.getId() + "+++++++++++++++++++" + value);
+            if (StringUtils.isEmpty(value)) {
+                logger.info("===================" + item.getId() + "+++++++++++++++++++点位数据采集为空");
                 continue;
             }
             List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
-            if (!CollectionUtils.isEmpty(deviceParamListMap)){
-                for (DeviceMessage deviceMessage : deviceMessagesList){
+            if (!CollectionUtils.isEmpty(deviceParamListMap)) {
+                for (DeviceMessage deviceMessage : deviceMessagesList) {
                     deviceMessage.setValue(value);
                     sendMessage(deviceMessage);
                 }
@@ -120,10 +120,10 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return true;
     }
 
-    private void manualAutoSetStatus(){
+    private void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
-        if (!CollectionUtils.isEmpty(keys)){
-            for (String key:keys){
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key : keys) {
                 String manualAutoSetValue = String.valueOf(redisUtil.get(key));
                 String[] split = key.split("-");
                 DeviceMessage deviceMessage = new DeviceMessage();
@@ -140,7 +140,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Item item  = items[0];
+        Item item = items[0];
         try {
             readItem(item);
         } catch (JIException e) {
@@ -151,7 +151,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public void sendMessage(DeviceMessage dm) {
-        if (dm != null){
+        if (dm != null) {
             commonDevice.sendMessage(dm);
         }
     }
@@ -159,18 +159,54 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws InterruptedException, AddFailedException, JIException {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
+        String valueFlag;
+        if ("1.0".equals(value)) {
+            valueFlag = "true";
+        } else if ("0.0".equals(value)) {
+            valueFlag = "false";
+        } else {
+            valueFlag = value;
+        }
+        if (item == null) {
+            logger.error("点位{}为空，请排查点位是否存在", outParamId);
+            return;
+        }
+        repeatedlyDispatchCommand(item, valueFlag, value);
+    }
+
+    /**
+     * 递归发送控制指令
+     *
+     * @param item
+     * @param valueFlag
+     * @param value
+     * @throws Exception
+     */
+    private void repeatedlyDispatchCommand(Item item, String valueFlag, String value) throws InterruptedException {
+        logger.info("下发控制指令===================" + item.getId() + "+++++++++++++++++++" + value);
         JIVariant jiVariant = new JIVariant(value);
+        Integer write;
+        String itemNew;
         try {
-            Integer write = item.write(jiVariant);
-            logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
-            //反馈到iot-project
-            commonDevice.feedback(message);
-        }catch (Exception e){
-            logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
+            write = item.write(jiVariant);
+            Thread.sleep(3000);
+            itemNew = readItem(item);
+        } catch (JIException e) {
+            logger.error("opc服务器断线,等待重连", e);
+            return;
+        }
+        logger.info("控制指令执行完毕，点位{}，结果{}，期望{}，控制后值{}", item.getId(), write, valueFlag, itemNew);
+        //查询控制之后的值
+        int RETRIES_COUNT = 0;
+        //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），并且已经发送五次
+        if ((write != 0 || !valueFlag.equals(itemNew)) && RETRIES_COUNT < 10) {
+            RETRIES_COUNT++;
+            Thread.sleep(3000);
+            repeatedlyDispatchCommand(item, valueFlag, value);
         }
     }
 
@@ -185,7 +221,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @return
      * @throws JIException
      */
-    public  String readItem(Item item) throws JIException {
+    public String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
@@ -226,7 +262,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @throws AddFailedException
      * @Description String数组转换成Item数组
      */
-    public Item[] addItemsByGroup(String[] itemIds) throws  JIException, AddFailedException {
+    public Item[] addItemsByGroup(String[] itemIds) throws JIException, AddFailedException {
         Map<String, Item> itemMap = this.group.addItems(itemIds);
         int arrLength = itemMap.size();
         Item[] items = new Item[arrLength];
@@ -242,13 +278,13 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return items;
     }
 
-    private boolean initItem(){
-        if (addressList!=null && addressList.size()>0){
+    private boolean initItem() {
+        if (addressList != null && addressList.size() > 0) {
             String[] itemArr = new String[addressList.size()];
             addressList.toArray(itemArr);
-            try{
+            try {
                 items = addItemsByGroup(itemArr);
-            }catch (Exception e){
+            } catch (Exception e) {
                 if (e instanceof AddFailedException) {
                     AddFailedException exception = (AddFailedException) e;
                     Map<String, Integer> errors = exception.getErrors();
@@ -267,8 +303,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     /**
      * @Description 记载子系统地址到addressList
      */
-    private void loadAddressList(){
-        for (String outParamId :deviceParamListMap.keySet()){
+    private void loadAddressList() {
+        for (String outParamId : deviceParamListMap.keySet()) {
             addressList.add(outParamId);
         }
     }

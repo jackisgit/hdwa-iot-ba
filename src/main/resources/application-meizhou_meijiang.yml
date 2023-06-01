@@ -1,8 +1,9 @@
+#阜阳颍州
 mqtt:
-  hostUrl: tcp://192.168.0.99:1893
+  hostUrl: tcp://127.0.0.1:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3310020020-ba
+  client-id: IOT-EPC-Pj4414020040-BA0
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -14,7 +15,7 @@ mqtt:
 spring:
     #redis配置
   redis:
-    host: 192.168.0.99
+    host: 127.0.0.1
     port: 16379
     password:
 
@@ -25,13 +26,13 @@ server:
 #广场ID及GatewayId
 epc:
   gatewayId: BA
-  gcId: 3310020020
-  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  gcId: 4414020040
+  subsystem: ryxt/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 192.168.0.60
+  host: 10.53.112.189
   user: administrator
-  password: wanda@1234
+  password: MZwd123!@#
   #域 为空即可
   domain: ""
   #注册表id
