@@ -1,7 +1,7 @@
 mqtt:
-  hostUrl: tcp://10.199.87.72:1893
+  hostUrl: tcp://10.47.17.180:1883
   username: admin
-  password: public
+  password: wanda@1234
   client-id: IOT-EPC-Pj3502110010-BA
   cleanSession: true
   reconnect: true
@@ -37,4 +37,3 @@ opc:
   #注册表id
   clsid: c6c83062-6c69-11d4-80ff-00c04f790f3e
   progId: ""
-updateRate: 5000
