@@ -108,7 +108,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
                 continue;
             }
-            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId().substring(4));
+            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
             if (!CollectionUtils.isEmpty(deviceMessagesList)){
                 for (DeviceMessage deviceMessage : deviceMessagesList){
                     deviceMessage.setValue(value);
@@ -161,7 +161,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Async
     public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
-        String outParamId = "1.1."+deviceMessage.getOutParamId();
+        String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
         JIVariant jiVariant = new JIVariant(value);
         try {
@@ -269,7 +269,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     private void loadAddressList(){
         for (String outParamId :deviceParamListMap.keySet()){
-            addressList.add("1.1."+outParamId);
+            addressList.add(outParamId);
         }
     }
 
