@@ -108,8 +108,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
                 continue;
             }
-            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
-            if (!CollectionUtils.isEmpty(deviceParamListMap)){
+            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId().substring(4));
+            if (!CollectionUtils.isEmpty(deviceMessagesList)){
                 for (DeviceMessage deviceMessage : deviceMessagesList){
                     deviceMessage.setValue(value);
                     sendMessage(deviceMessage);
@@ -143,7 +143,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         Item item  = items[0];
         try {
             readItem(item);
-        } catch (JIException e) {
+        } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
             init();
         }
@@ -161,7 +161,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Async
     public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
-        String outParamId = deviceMessage.getOutParamId();
+        String outParamId = "1.1."+deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
         JIVariant jiVariant = new JIVariant(value);
         try {
@@ -269,7 +269,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     private void loadAddressList(){
         for (String outParamId :deviceParamListMap.keySet()){
-            addressList.add(outParamId);
+            addressList.add("1.1."+outParamId);
         }
     }
 
@@ -292,6 +292,10 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             } catch (JIException e) {
                 e.printStackTrace();
             }
+        }
+        if (!CollectionUtils.isEmpty(this.addressList)){
+            this.addressList.clear();
+            this.items = null;
         }
         this.autos = null;
         this.server = null;
