@@ -143,7 +143,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         Item item = items[0];
         try {
             readItem(item);
-        } catch (JIException e) {
+        } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
             init();
         }
@@ -328,6 +328,10 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             } catch (JIException e) {
                 e.printStackTrace();
             }
+        }
+        if (!CollectionUtils.isEmpty(this.addressList)){
+            this.addressList.clear();
+            this.items = null;
         }
         this.autos = null;
         this.server = null;
