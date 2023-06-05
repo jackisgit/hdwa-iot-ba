@@ -7,9 +7,14 @@ import com.wanda.epc.util.ConvertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jinterop.dcom.common.JIException;
 import org.jinterop.dcom.common.JISystem;
+import org.jinterop.dcom.core.JISession;
 import org.jinterop.dcom.core.JIVariant;
+import org.openscada.opc.dcom.list.ClassDetails;
 import org.openscada.opc.lib.common.ConnectionInformation;
 import org.openscada.opc.lib.da.*;
+import org.openscada.opc.lib.list.Categories;
+import org.openscada.opc.lib.list.Category;
+import org.openscada.opc.lib.list.ServerList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -20,10 +25,7 @@ import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.Executors;
 
 /**
@@ -65,6 +67,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             ci.setPassword(opcConfig.getPassword());
             ci.setClsid(opcConfig.getClsid());
             String progId = opcConfig.getProgId();
+            showAllOPCServer(opcConfig.getHost(), opcConfig.getUser(), opcConfig.getPassword(), opcConfig.getDomain());
             if (progId != null) {
                 ci.setProgId(progId);
             } else {
@@ -91,6 +94,18 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return null;
     }
 
+    public void showAllOPCServer(String host, String user, String password, String domain) {
+        try {
+            ServerList serverList = new ServerList(host, user, password, domain);
+            Collection<ClassDetails> detailList = serverList.listServersWithDetails(new Category[]{Categories.OPCDAServer10, Categories.OPCDAServer20}, new Category[]{});
+            for (ClassDetails details : detailList) {
+                logger.info("ClsId=" + details.getClsId() + ",ProgId=" + details.getProgId() + ",Description=" + details.getDescription());
+            }
+        } catch (Exception e) {
+            logger.error(e.getMessage());
+        }
+    }
+
     @Override
     public boolean processData() throws Exception {
         if (this.items == null || this.items.length == 0) {
@@ -102,7 +117,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         Map<Item, ItemState> read = this.group.read(true, items);
         for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
             Item item = entry.getKey();
-            String value = readItem(item);
+            JIVariant jiVariant = entry.getValue().getValue();
+            String value = readItem(jiVariant);
             logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
             if (StringUtils.isEmpty(value)){
                 logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
@@ -188,6 +204,45 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     public  String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
+        switch (jiVariant.getType()) {
+            case JIVariant.VT_I2:
+                short shortValue = jiVariant.getObjectAsShort();
+                return String.valueOf(shortValue);
+            case JIVariant.VT_I4:
+                int intValue = jiVariant.getObjectAsInt();
+                return String.valueOf(intValue);
+            case JIVariant.VT_I8:
+                long longValue = jiVariant.getObjectAsLong();
+                return String.valueOf(longValue);
+            case JIVariant.VT_R4:
+                float floatValue = jiVariant.getObjectAsFloat();
+                return String.valueOf(new DecimalFormat("0.00").format(floatValue));
+            case JIVariant.VT_R8:
+                double doubleValue = jiVariant.getObjectAsDouble();
+                return String.valueOf(new DecimalFormat("0.00").format(doubleValue));
+            case JIVariant.VT_BOOL:
+                boolean boolValue = jiVariant.getObjectAsBoolean();
+                return String.valueOf(boolValue);
+            case JIVariant.VT_BSTR:
+                return jiVariant.getObjectAsString2();
+            case JIVariant.VT_UI4:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            case JIVariant.VT_UI2:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            case JIVariant.VT_UI1:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            default:
+                return null;
+        }
+    }
+
+    /***
+     * @Description
+     * @param jiVariant
+     * @return
+     * @throws JIException
+     */
+    public String readItem(JIVariant jiVariant) throws JIException {
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
                 short shortValue = jiVariant.getObjectAsShort();
