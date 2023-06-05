@@ -122,6 +122,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     private void manualAutoSetStatus(){
         Set<String> keys = redisUtil.scan("manualAutoSet*");
+        logger.info("全量同步{}个设备手自动状态", keys.size());
         if (!CollectionUtils.isEmpty(keys)){
             for (String key:keys){
                 String manualAutoSetValue = String.valueOf(redisUtil.get(key));
