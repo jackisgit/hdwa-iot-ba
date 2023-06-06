@@ -177,7 +177,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             return;
         }
         commonDevice.feedback(message);
-        repeatedlyDispatchCommand(item, valueFlag, value);
+        repeatedlyDispatchCommand(item, valueFlag, value, 1);
     }
 
     /**
@@ -188,8 +188,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @param value
      * @throws Exception
      */
-    private void repeatedlyDispatchCommand(Item item, String valueFlag, String value) throws InterruptedException {
-        logger.info("下发控制指令===================" + item.getId() + "+++++++++++++++++++" + value);
+    private void repeatedlyDispatchCommand(Item item, String valueFlag, String value, int retryCount) throws InterruptedException {
+        logger.info("第" + retryCount + "次下发控制指令===================" + item.getId() + "+++++++++++++++++++" + value);
         JIVariant jiVariant = new JIVariant(value);
         Integer write;
         String itemNew;
@@ -203,12 +203,11 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         }
         logger.info("控制指令执行完毕，点位{}，结果{}，期望{}，控制后值{}", item.getId(), write, valueFlag, itemNew);
         //查询控制之后的值
-        int RETRIES_COUNT = 0;
-        //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），并且已经发送五次
-        if ((write != 0 || !valueFlag.equals(itemNew)) && RETRIES_COUNT < 10) {
-            RETRIES_COUNT++;
+        //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），重试
+        if ((write != 0 || !valueFlag.equals(itemNew)) && retryCount < 10) {
+            retryCount++;
             Thread.sleep(3000);
-            repeatedlyDispatchCommand(item, valueFlag, value);
+            repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
         }
     }
 
@@ -259,7 +258,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     /***
      * @Description
-     * @param jiVariant 
+     * @param jiVariant
      * @return
      * @throws JIException
      */
@@ -370,7 +369,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)){
+        if (!CollectionUtils.isEmpty(this.addressList)) {
             this.addressList.clear();
             this.items = null;
         }

@@ -1,4 +1,4 @@
-#阜阳颍州
+#梅州梅江
 mqtt:
   hostUrl: tcp://127.0.0.1:1883
   username: admin
