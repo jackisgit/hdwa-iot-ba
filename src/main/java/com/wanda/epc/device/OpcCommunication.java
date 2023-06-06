@@ -204,11 +204,20 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         logger.info("控制指令执行完毕，点位{}，结果{}，期望{}，控制后值{}", item.getId(), write, valueFlag, itemNew);
         //查询控制之后的值
         //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），重试
-        if ((write != 0 || !valueFlag.equals(itemNew)) && retryCount < 10) {
-            retryCount++;
-            Thread.sleep(3000);
-            repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
+        if (itemNew.indexOf(".") != -1 || valueFlag.indexOf(".") != -1) {
+            if ((write != 0 || !Double.valueOf(valueFlag).equals(Double.valueOf(itemNew))) && retryCount < 10) {
+                retryCount++;
+                Thread.sleep(3000);
+                repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
+            }
+        } else {
+            if (write != 0 && retryCount < 10) {
+                retryCount++;
+                Thread.sleep(3000);
+                repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
+            }
         }
+
     }
 
     @Override
@@ -377,4 +386,5 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         this.server = null;
         this.group = null;
     }
+
 }
