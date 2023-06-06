@@ -102,7 +102,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         Map<Item, ItemState> read = this.group.read(true, items);
         for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
             Item item = entry.getKey();
-            String value = readItem(item);
+            JIVariant jiVariant = entry.getValue().getValue();
+            String value = readItem(jiVariant);
             logger.info("===================" + item.getId() + "+++++++++++++++++++" + value);
             if (StringUtils.isEmpty(value)) {
                 logger.info("===================" + item.getId() + "+++++++++++++++++++点位数据采集为空");
@@ -131,7 +132,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 deviceMessage.setEqId(split[0]);
                 deviceMessage.setParamId(Integer.valueOf(split[1]));
                 deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                sendMessage(deviceMessage);
+                commonDevice.sendAllMessage(deviceMessage);
             }
         }
     }
@@ -175,6 +176,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             logger.error("点位{}为空，请排查点位是否存在", outParamId);
             return;
         }
+        commonDevice.feedback(message);
         repeatedlyDispatchCommand(item, valueFlag, value);
     }
 
@@ -223,6 +225,45 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     public String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
+        switch (jiVariant.getType()) {
+            case JIVariant.VT_I2:
+                short shortValue = jiVariant.getObjectAsShort();
+                return String.valueOf(shortValue);
+            case JIVariant.VT_I4:
+                int intValue = jiVariant.getObjectAsInt();
+                return String.valueOf(intValue);
+            case JIVariant.VT_I8:
+                long longValue = jiVariant.getObjectAsLong();
+                return String.valueOf(longValue);
+            case JIVariant.VT_R4:
+                float floatValue = jiVariant.getObjectAsFloat();
+                return String.valueOf(new DecimalFormat("0.00").format(floatValue));
+            case JIVariant.VT_R8:
+                double doubleValue = jiVariant.getObjectAsDouble();
+                return String.valueOf(new DecimalFormat("0.00").format(doubleValue));
+            case JIVariant.VT_BOOL:
+                boolean boolValue = jiVariant.getObjectAsBoolean();
+                return String.valueOf(boolValue);
+            case JIVariant.VT_BSTR:
+                return jiVariant.getObjectAsString2();
+            case JIVariant.VT_UI4:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            case JIVariant.VT_UI2:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            case JIVariant.VT_UI1:
+                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
+            default:
+                return null;
+        }
+    }
+
+    /***
+     * @Description
+     * @param jiVariant 
+     * @return
+     * @throws JIException
+     */
+    public String readItem(JIVariant jiVariant) throws JIException {
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
                 short shortValue = jiVariant.getObjectAsShort();
