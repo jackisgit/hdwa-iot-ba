@@ -74,7 +74,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 ci.setClsid(opcConfig.getClsid());
             }
             server = new Server(ci, Executors.newSingleThreadScheduledExecutor());
-
             JISystem.setJavaCoClassAutoCollection(false);
             JISystem.setAutoRegisteration(false);
             //用于管理server的自动连接
@@ -94,6 +93,13 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return null;
     }
 
+    /***
+     * @param host
+     * @param user
+     * @param password
+     * @param domain
+     * @Description 获取Clsid
+     */
     public void showAllOPCServer(String host, String user, String password, String domain) {
         try {
             ServerList serverList = new ServerList(host, user, password, domain);
@@ -148,7 +154,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 deviceMessage.setEqId(split[0]);
                 deviceMessage.setParamId(Integer.valueOf(split[1]));
                 deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                sendMessage(deviceMessage);
+                commonDevice.sendAllMessage(deviceMessage);
             }
         }
     }
