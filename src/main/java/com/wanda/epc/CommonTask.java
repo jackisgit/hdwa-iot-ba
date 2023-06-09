@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * @program: iot_epc
- * @description: ba采集
+ * @description: ba异步采集
  * @author: liuruishuo
  * @create: 2022-11-08 17:07
  **/
@@ -19,10 +19,16 @@ public class CommonTask {
     @Autowired
     private OpcCommunicationAsync device;// opc
 
-    @Scheduled(cron = "0/15 * * * * ?")
-    public boolean processControlData() throws Exception {
-        device.syncRedisControl();
+    @Scheduled(cron = "0 */3 * * * ?")
+    public boolean processControlData(){
+        device.manualAutoSetStatus();
         return true;
+    }
+
+
+    @Scheduled(cron = "0 */3 * * * ?")
+    public void sendHeartbeat() {
+        device.sendHeartbeat();
     }
 
 }
