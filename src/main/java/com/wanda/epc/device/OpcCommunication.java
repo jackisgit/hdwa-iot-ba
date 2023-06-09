@@ -39,7 +39,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     private static Server server;
 
-    private Item[] items = null;
+    private Map<String, Item> itemMap;
 
     private Set<String> addressList = new HashSet<>();
 
@@ -82,7 +82,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             this.autos.connect();
             Thread.sleep(1000);
             group = server.addGroup();
-            loadAddressList();
+            itemMap = loadAddressList();
             logger.info("[OPC采集初始化]:{} 创建Client !", ci.getHost());
             return server;
         } catch (Exception e) {
@@ -92,27 +92,26 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     }
 
     @Override
-    public boolean processData() throws Exception {
-        if (this.items == null || this.items.length == 0) {
-            initItem();
-            if (addressList.size() <= 0) {
-                logger.info("========================采集测点在OPCServer全部没有=========================");
+    public boolean processData() {
+        for (Map.Entry<String, Item> entry : itemMap.entrySet()) {
+            Item item = entry.getValue();
+            String value;
+            try {
+                value = readItem(item);
+            } catch (JIException e) {
+                logger.error("opc服务器断线,等待重连", e);
+                break;
             }
-        }
-        Map<Item, ItemState> read = this.group.read(true, items);
-        for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
-            Item item = entry.getKey();
-            String value = readItem(item);
-            logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
-            if (StringUtils.isEmpty(value)){
-                logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
+            logger.info("===================" + item.getId() + "+++++++++++++++++++" + value);
+            if (StringUtils.isEmpty(value)) {
+                logger.error("===================" + item.getId() + "+++++++++++++++++++点位数据采集为空");
                 continue;
             }
             List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
-            if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                for (DeviceMessage deviceMessage : deviceMessagesList){
+            if (!CollectionUtils.isEmpty(deviceMessagesList)) {
+                for (DeviceMessage deviceMessage : deviceMessagesList) {
                     deviceMessage.setValue(value);
-                    sendMessage(deviceMessage);
+                    commonDevice.sendMessage(deviceMessage);
                 }
             }
         }
@@ -140,7 +139,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Item item  = items[0];
+        Map.Entry<String, Item> entry = itemMap.entrySet().iterator().next();
+        Item item = entry.getValue();
         try {
             readItem(item);
         } catch (Exception e) {
@@ -162,7 +162,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
-        Item item = group.addItem(outParamId);
+        Item item = itemMap.get(outParamId);
         JIVariant jiVariant = new JIVariant(value);
         try {
             Integer write = item.write(jiVariant);
@@ -220,58 +220,46 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     }
 
     /**
-     * @param itemIds
+     * 递归加载opc点位
+     *
+     * @param addressList
      * @return
-     * @throws JIException
-     * @throws AddFailedException
-     * @Description String数组转换成Item数组
      */
-    public Item[] addItemsByGroup(String[] itemIds) throws  JIException, AddFailedException {
-        Map<String, Item> itemMap = this.group.addItems(itemIds);
-        int arrLength = itemMap.size();
-        Item[] items = new Item[arrLength];
-        int index = 0;
-        for (Map.Entry<String, Item> entry : itemMap.entrySet()) {
-            if (index >= arrLength) {
-                break;
-            }
-            Item value = entry.getValue();
-            items[index] = value;
-            index++;
+    private Map<String, Item> initItem(Set<String> addressList) {
+        if (CollectionUtils.isEmpty(addressList)) {
+            return null;
         }
-        return items;
-    }
-
-    private boolean initItem(){
-        if (addressList!=null && addressList.size()>0){
-            String[] itemArr = new String[addressList.size()];
-            addressList.toArray(itemArr);
-            try{
-                items = addItemsByGroup(itemArr);
-            }catch (Exception e){
-                if (e instanceof AddFailedException) {
-                    AddFailedException exception = (AddFailedException) e;
-                    Map<String, Integer> errors = exception.getErrors();
-                    Set<String> set = errors.keySet();
-                    logger.info("================================OpcServer无以下测点================================");
-                    logger.info(JSONUtil.toJsonStr(set));
-                    logger.info("================================OpcServer无以上测点================================");
-                    addressList.removeAll(set);
-                    return true;
-                }
+        String[] itemArr = new String[addressList.size()];
+        addressList.toArray(itemArr);
+        try {
+            return this.group.addItems(itemArr);
+        } catch (Exception e) {
+            if (e instanceof AddFailedException) {
+                AddFailedException exception = (AddFailedException) e;
+                Map<String, Integer> errors = exception.getErrors();
+                Set<String> set = errors.keySet();
+                logger.error("================================OpcServer无以下测点================================");
+                logger.error(JSONUtil.toJsonStr(set));
+                logger.error("================================OpcServer无以上测点================================");
+                addressList.removeAll(set);
+                return initItem(addressList);
             }
+            logger.error("====================加载点位异常=============", e);
+            return null;
         }
-        return true;
     }
 
     /**
      * @Description 记载子系统地址到addressList
      */
-    private void loadAddressList(){
-        for (String outParamId :deviceParamListMap.keySet()){
+    private Map<String, Item> loadAddressList() {
+        Set<String> addressList = new HashSet<>();
+        for (String outParamId : deviceParamListMap.keySet()) {
             addressList.add(outParamId);
         }
+        return initItem(addressList);
     }
+
 
     @Override
     public void destroy() {
@@ -295,7 +283,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         }
         if (!CollectionUtils.isEmpty(this.addressList)){
             this.addressList.clear();
-            this.items = null;
+            this.itemMap = null;
         }
         this.autos = null;
         this.server = null;
