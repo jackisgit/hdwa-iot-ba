@@ -29,7 +29,7 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 10.16.21.201
+  host: 192.168.5.252
   user: administrator
   password: wanda@1234
   #域 为空即可
