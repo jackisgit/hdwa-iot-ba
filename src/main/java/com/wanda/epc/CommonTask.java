@@ -17,7 +17,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class CommonTask {
 
     @Autowired
-    private OpcCommunication device;// opc
+    private OpcCommunication device;
 
     @Scheduled(cron = "0/15 * * * * ?")
     public boolean process() throws Exception {
@@ -30,7 +30,7 @@ public class CommonTask {
      *
      * @throws Exception
      */
-    @Scheduled(cron = "0/60 * * * * ?")
+    @Scheduled(cron = "0 */5 * * * ?")
     public void sendHeartbeat() {
         device.sendHeartbeat();
     }
