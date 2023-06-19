@@ -17,7 +17,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class CommonTask {
 
     @Autowired
-    private OpcCommunicationAsync device;// opc
+    private OpcCommunicationAsync device;
 
     @Scheduled(cron = "0 */3 * * * ?")
     public boolean processControlData(){
@@ -26,7 +26,7 @@ public class CommonTask {
     }
 
 
-    @Scheduled(cron = "0 */3 * * * ?")
+    @Scheduled(cron = "0 */5 * * * ?")
     public void sendHeartbeat() {
         device.sendHeartbeat();
     }
