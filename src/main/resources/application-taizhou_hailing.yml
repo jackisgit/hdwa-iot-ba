@@ -32,7 +32,7 @@ epc:
 opc:
   host: 127.0.0.1
   user: administrator
-  password: wanda@1234
+  password: dahai
   #域 为空即可
   domain: ""
   #注册表id
