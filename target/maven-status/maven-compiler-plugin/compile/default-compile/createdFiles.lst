@@ -1,0 +1,5 @@
+com\wanda\epc\config\OpcConfig.class
+com\wanda\epc\CommonTask.class
+com\wanda\epc\IotEpaApplication.class
+com\wanda\epc\device\OPCAutoReconnectListener.class
+com\wanda\epc\device\OpcCommunication.class
