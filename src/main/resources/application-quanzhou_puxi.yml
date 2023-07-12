@@ -1,4 +1,4 @@
-#常德武陵
+#泉州浦西
 mqtt:
   hostUrl: tcp://10.60.7.50:1883
   username: admin
@@ -13,7 +13,7 @@ mqtt:
   setdownTopic: cloud/gcid/setdown
 
 spring:
-    #redis配置
+  #redis配置
   redis:
     host: 10.60.7.50
     port: 16379
@@ -30,7 +30,7 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 10.60.7.52
+  host: 10.60.7.50
   user: administrator
   password: wanda@321
   #域 为空即可
