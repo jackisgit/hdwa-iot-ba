@@ -1,0 +1,40 @@
+#烟台芝罘
+mqtt:
+  hostUrl: tcp://10.64.16.82:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3706020010-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.64.16.82
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3706020010
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 127.0.0.1
+  user: administrator
+  password: wanda@1234
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 7bc0cc8e-482c-47ca-abdc-0fe7f9c6e729
+  progId: ""
