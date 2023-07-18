@@ -201,12 +201,12 @@ public class OpcCommunicationAsync extends BaseDevice {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = this.opcItems.get(outParamId);
+        //反馈到iot-project
+        commonDevice.feedback(message);
         JIVariant jiVariant = new JIVariant(value);
         logger.info("开始下发控制指令==================="+item.getId()+"+++++++++++++++++++值"+value);
         Integer write = item.write(jiVariant);
         logger.info("控制指令下发结束==================="+item.getId()+"+++++++++++++++++++值"+value+"-------------------控制结果"+write);
-        //反馈到iot-project
-        commonDevice.feedback(message);
     }
 
     /***
