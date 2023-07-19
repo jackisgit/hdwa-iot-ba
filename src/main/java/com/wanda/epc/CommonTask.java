@@ -26,7 +26,7 @@ public class CommonTask {
     }
 
 
-    @Scheduled(cron = "0 */5 * * * ?")
+    @Scheduled(cron = "0 */15 * * * ?")
     public void sendHeartbeat() {
         device.sendHeartbeat();
     }
