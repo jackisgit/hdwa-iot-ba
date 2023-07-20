@@ -8,11 +8,8 @@
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>iot_epc_ba</artifactId>
-
-    <properties>
-        <filName>IEPC_BA</filName>
-    </properties>
+    <artifactId>iot_epc_ba_ua</artifactId>
+    <version>1.0.0-R20230720</version>
 
     <dependencies>
         <dependency>
