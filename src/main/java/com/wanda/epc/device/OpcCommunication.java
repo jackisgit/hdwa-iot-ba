@@ -183,11 +183,11 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Override
     @Async
     public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
+        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
         JIVariant jiVariant = new JIVariant(value);
-        commonDevice.feedback(message);
         try {
             Integer write = item.write(jiVariant);
             logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
