@@ -1,0 +1,41 @@
+#赤峰红山
+mqtt:
+  hostUrl: tcp://10.86.16.171:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj1504020100-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.86.16.171
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 1504020100
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 127.0.0.1
+  user: administrator
+  password: Dl1234
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 6031BF75-9CF2-11d1-A97B-00C04FC01389
+  progId: ""
+updateRate: 30000
