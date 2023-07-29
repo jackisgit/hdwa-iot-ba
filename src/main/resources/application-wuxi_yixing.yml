@@ -30,11 +30,11 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 192.168.1.233
+  host: 127.0.0.1
   user: administrator
   password: wanda@1234
   #域 为空即可
   domain: ""
   #注册表id
-  clsid: c6c83062-6c69-11d4-80ff-00c04f790f3e
+  clsid: 7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
   progId: ""
