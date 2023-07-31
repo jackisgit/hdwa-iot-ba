@@ -125,7 +125,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             Item item = entry.getKey();
             JIVariant jiVariant = entry.getValue().getValue();
             String value = readItem(jiVariant);
-            logger.info("==================="+item.getId()+"+++++++++++++++++++"+value);
+            logger.info("==================={}+++++++++++++++++++{}+++++++++++++++++点位类型{}",item.getId(),value,jiVariant.getType());
             if (StringUtils.isEmpty(value)){
                 logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
                 continue;
@@ -209,7 +209,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     public  String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
-        logger.info("测试点位：{},点位类型{}"+ item.getId(),jiVariant.getType());
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
                 short shortValue = jiVariant.getObjectAsShort();
