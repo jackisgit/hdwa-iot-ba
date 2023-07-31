@@ -183,15 +183,14 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Override
     @Async
     public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
+        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
         JIVariant jiVariant = new JIVariant(value);
         try {
-            commonDevice.feedback(message);
             Integer write = item.write(jiVariant);
             logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
-            //反馈到iot-project
         }catch (Exception e){
             logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
         }
@@ -210,6 +209,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     public  String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
+        logger.info("测试点位：{},点位类型{}"+ item.getId(),jiVariant.getType());
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
                 short shortValue = jiVariant.getObjectAsShort();
