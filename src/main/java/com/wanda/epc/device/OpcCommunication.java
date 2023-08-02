@@ -161,6 +161,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Override
     @Async
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws InterruptedException, AddFailedException, JIException {
+        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
@@ -176,7 +177,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             logger.error("点位{}为空，请排查点位是否存在", outParamId);
             return;
         }
-        commonDevice.feedback(message);
         repeatedlyDispatchCommand(item, valueFlag, value, 1);
     }
 
