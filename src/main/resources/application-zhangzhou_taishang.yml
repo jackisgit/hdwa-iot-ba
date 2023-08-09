@@ -2,7 +2,7 @@ mqtt:
   hostUrl: tcp://10.117.32.90:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3413020010-ba
+  client-id: IOT-EPC-Pj3506811020-ba
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -26,7 +26,7 @@ server:
 #广场ID及GatewayId
 epc:
   gatewayId: BAsss
-  gcId: 3413020010
+  gcId: 3506811020
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
