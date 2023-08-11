@@ -37,4 +37,4 @@ opc:
   #注册表id
   clsid: 6764a030-070c-11d3-81d6-0060975858be
   progId: ""
-updateRate: 5000
+updateRate: 50000
