@@ -197,17 +197,20 @@ public class OpcCommunicationAsync extends BaseDevice {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) {
+        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = this.opcItems.get(outParamId);
-        //反馈到iot-project
-        commonDevice.feedback(message);
         JIVariant jiVariant = new JIVariant(value);
-        logger.info("开始下发控制指令==================="+item.getId()+"+++++++++++++++++++值"+value);
-        Integer write = item.write(jiVariant);
-        logger.info("控制指令下发结束==================="+item.getId()+"+++++++++++++++++++值"+value+"-------------------控制结果"+write);
+        try {
+            Integer write = item.write(jiVariant);
+            logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
+        }catch (Exception e){
+            logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
+        }
     }
+
 
     /***
      * @Description
@@ -254,9 +257,9 @@ public class OpcCommunicationAsync extends BaseDevice {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Map.Entry<String, Item> entry = opcItems.entrySet().iterator().next();
-        Item item = entry.getValue();
         try {
+            Map.Entry<String, Item> entry = opcItems.entrySet().iterator().next();
+            Item item = entry.getValue();
             readItem(item);
         } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
