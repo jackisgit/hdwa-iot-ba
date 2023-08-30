@@ -1,8 +1,9 @@
+#茂名化州
 mqtt:
-  hostUrl: tcp://10.117.32.90:1883
+  hostUrl: tcp://10.165.160.92:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3413020010-${spring.profiles.active}
+  client-id: IOT-EPC-Pj4409820010-ba
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -12,12 +13,27 @@ mqtt:
   setdownTopic: cloud/gcid/setdown
 
 spring:
-  profiles:
-    active: ba
-    #redis配置
   redis:
-    host: 10.117.32.90
+    host: 10.165.160.92
     port: 16379
     password:
 
-beanName: opcCommunicationAsync
+beanName: hexinBaDevice
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 4409820010
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+http:
+  #获取token
+  getTokenUrl: http://192.168.8.79/_webtalk/_cur/api/access_token
+  #获取实时数据
+  getDataUrl: http://192.168.8.79/_webtalk/_cur/api/getCodesVal
+  #写⼊点位数据
+  writeDataUrl: http://192.168.8.79/_webtalk/_cur/api/setCodesVal
+  #appId
+  appId: hzwd

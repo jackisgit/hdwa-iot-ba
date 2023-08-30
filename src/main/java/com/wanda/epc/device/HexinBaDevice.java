@@ -89,7 +89,7 @@ public class HexinBaDevice extends BaseDevice {
                         deviceMessage.setValue(String.valueOf(data.getString("value")));
                         deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(deviceMessage);
-                        logger.info("采集到: 设备ID{}, {}, 点位的值为---------{}", deviceMessage.getEqId()+"-",data.getString("pointId"), data.getString("value"));
+                        logger.info("采集到: 设备ID{}, 点位【{}】, 点位的值【{}】", deviceMessage.getEqId()+"-"+deviceMessage.getParamId() ,data.getString("pointId"), data.getString("value"));
                     }
                 });
             }
@@ -157,6 +157,11 @@ public class HexinBaDevice extends BaseDevice {
         return false;
     }
 
+    /***
+     * 将1.0 和1.00转换成1
+     * @param value
+     * @return
+     */
    private  String  zeroSuppression(String value){
         if (value.indexOf(".")!=-1){
             String[] split = value.split("\\.");
