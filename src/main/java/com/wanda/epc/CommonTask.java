@@ -1,6 +1,6 @@
 package com.wanda.epc;
 
-import com.wanda.epc.device.OpcCommunicationAsync;
+import com.wanda.epc.device.HexinBaDevice;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -8,21 +8,20 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * @program: iot_epc
- * @description: ba采集
+ * @description: 和新ba采集
  * @author: liuruishuo
- * @create: 2022-11-08 17:07
+ * @create: 2023-08-28 15:55
  **/
 @Configuration
 @EnableScheduling
 public class CommonTask {
 
     @Autowired
-    private OpcCommunicationAsync device;// opc
+    private HexinBaDevice device;
 
     @Scheduled(cron = "0/15 * * * * ?")
-    public boolean processControlData() throws Exception {
-        device.syncRedisControl();
-        return true;
+    public boolean processControlData() {
+        return device.processData();
     }
 
 }
