@@ -62,4 +62,31 @@
         </dependency>
     </dependencies>
 
+<!--    <build>-->
+<!--        <plugins>-->
+<!--            <plugin>-->
+<!--                &lt;!&ndash; https://gitee.com/roseboy/classfinal &ndash;&gt;-->
+<!--                <groupId>net.roseboy</groupId>-->
+<!--                <artifactId>classfinal-maven-plugin</artifactId>-->
+<!--                <version>1.2.1</version>-->
+<!--                <configuration>-->
+<!--                    <password>000000</password>&lt;!&ndash;加密打包之后pom.xml会被删除，不用担心在jar包里找到此密码&ndash;&gt;-->
+<!--                    <packages>com.wanda</packages>-->
+<!--&lt;!&ndash;                    <cfgfiles>*.yml</cfgfiles>&ndash;&gt;-->
+<!--                    <excludes>org.spring</excludes>-->
+<!--&lt;!&ndash;                    <code>E9646514692A830634E750052E771B920CE23DE14C0972BD574672752DCA8201C945B006EFAB0B9EBFD6A0CC8E403730</code>&ndash;&gt;-->
+<!--                    &lt;!&ndash; <libjars>a.jar,b.jar</libjars> &ndash;&gt;-->
+<!--                </configuration>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <phase>package</phase>-->
+<!--                        <goals>-->
+<!--                            <goal>classFinal</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
+<!--        </plugins>-->
+<!--    </build>-->
+
 </project>
