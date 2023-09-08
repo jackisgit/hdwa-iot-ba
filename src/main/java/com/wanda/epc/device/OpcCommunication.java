@@ -141,8 +141,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Item item = items[0];
         try {
+            Item item = items[0];
             readItem(item);
         } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
@@ -371,14 +371,14 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         if (this.server != null) {
             this.server.disconnect();
         }
-        if (this.server != null) {
+        if (this.group != null) {
             try {
                 this.group.clear();
             } catch (JIException e) {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)) {
+        if (!CollectionUtils.isEmpty(this.addressList)){
             this.addressList.clear();
             this.items = null;
         }
