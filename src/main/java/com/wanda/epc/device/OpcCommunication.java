@@ -361,14 +361,14 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         if (this.server != null) {
             this.server.disconnect();
         }
-        if (this.server != null) {
+        if (this.group != null) {
             try {
                 this.group.clear();
             } catch (JIException e) {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)) {
+        if (!CollectionUtils.isEmpty(this.addressList)){
             this.addressList.clear();
             this.items = null;
         }
