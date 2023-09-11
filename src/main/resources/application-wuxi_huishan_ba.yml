@@ -1,9 +1,8 @@
-#无锡江阴
 mqtt:
   hostUrl: tcp://127.0.0.1:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3202810019-ba
+  client-id: IOT-EPC-Pj3202060020-BA
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -13,7 +12,6 @@ mqtt:
   setdownTopic: cloud/gcid/setdown
 
 spring:
-  #redis配置
   redis:
     host: 127.0.0.1
     port: 16379
@@ -26,11 +24,11 @@ server:
 #广场ID及GatewayId
 epc:
   gatewayId: BA
-  gcId: 3202810019
+  gcId: 3202060020
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 192.168.1.197
+  host: 192.168.4.222
   user: administrator
   password: wanda@1234
   #域 为空即可

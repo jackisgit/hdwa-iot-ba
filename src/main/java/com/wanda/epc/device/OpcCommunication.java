@@ -141,8 +141,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Item item = items[0];
         try {
+            Item item = items[0];
             readItem(item);
         } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
@@ -159,9 +159,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
 
     @Override
-    @Async
+    @Async()
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws InterruptedException, AddFailedException, JIException {
-        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         Item item = group.addItem(outParamId);
@@ -204,20 +203,11 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         logger.info("控制指令执行完毕，点位{}，结果{}，期望{}，控制后值{}", item.getId(), write, valueFlag, itemNew);
         //查询控制之后的值
         //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），重试
-        if (itemNew.indexOf(".") != -1 || valueFlag.indexOf(".") != -1) {
-            if ((write != 0 || !Double.valueOf(valueFlag).equals(Double.valueOf(itemNew))) && retryCount < 10) {
-                retryCount++;
-                Thread.sleep(3000);
-                repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
-            }
-        } else {
-            if (write != 0 && retryCount < 10) {
-                retryCount++;
-                Thread.sleep(3000);
-                repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
-            }
+        if (write != 0 || !valueFlag.equals(itemNew) && retryCount < 10) {
+            retryCount++;
+            Thread.sleep(3000);
+            repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
         }
-
     }
 
     @Override
