@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -50,6 +51,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Autowired
     CommonDevice commonDevice;
+
+    @Value("${opc.isNotBoolean}")
+    private Boolean isNotBoolean = false;
 
     private AutoReconnectController autos = null;
 
@@ -119,10 +123,10 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return true;
     }
 
-    private void manualAutoSetStatus(){
+    private void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
-        if (!CollectionUtils.isEmpty(keys)){
-            for (String key:keys){
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key : keys) {
                 String manualAutoSetValue = String.valueOf(redisUtil.get(key));
                 String[] split = key.split("-");
                 DeviceMessage deviceMessage = new DeviceMessage();
@@ -151,7 +155,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public void sendMessage(DeviceMessage dm) {
-        if (dm != null){
+        if (dm != null) {
             commonDevice.sendMessage(dm);
         }
     }
@@ -159,17 +163,24 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws JIException, AddFailedException {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         commonDevice.feedback(message);
         String outParamId = deviceMessage.getOutParamId();
         Item item = itemMap.get(outParamId);
-        JIVariant jiVariant = new JIVariant(value);
+        JIVariant jiVariant = null;
+        if (isNotBoolean == null || isNotBoolean) {
+            jiVariant = new JIVariant(value);
+        } else {
+            Boolean boolValue = value.equals("1.0") ? true : false;
+            jiVariant = new JIVariant(boolValue);
+            logger.info("控制指令===================" + item.getId() + "===================转换值：" + boolValue);
+        }
         try {
             Integer write = item.write(jiVariant);
-            logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
-        }catch (Exception e){
-            logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
+            logger.info("控制指令===================" + item.getId() + "===================控制值：" + value + "===================控制结果：" + write);
+        } catch (Exception e) {
+            logger.info("控制失败+++++++++++++++++" + item.getId() + "++++++++++控制值：" + value);
         }
     }
 
@@ -184,7 +195,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @return
      * @throws JIException
      */
-    public  String readItem(Item item) throws JIException {
+    public String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
@@ -280,7 +291,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)){
+        if (!CollectionUtils.isEmpty(this.addressList)) {
             this.addressList.clear();
             this.itemMap = null;
         }
