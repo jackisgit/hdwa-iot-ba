@@ -30,11 +30,12 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 10.64.16.82
-  user: administrator
+  host: 10.64.16.144
+  user: server
   password: wanda@1234
   #域 为空即可
   domain: ""
   #注册表id
   clsid: 7bc0cc8e-482c-47ca-abdc-0fe7f9c6e729
   progId: ""
+  isNotBoolean: 0

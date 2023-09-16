@@ -38,3 +38,4 @@ opc:
   #注册表id
   clsid: 7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
   progId: ""
+  isNotBoolean: 0
