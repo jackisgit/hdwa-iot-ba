@@ -38,3 +38,5 @@ opc:
   #注册表id
   clsid: 4EA2713D-CA07-11D4-BEF5-00002120DB5E
   progId: ""
+  isNotBoolean: 0
+
