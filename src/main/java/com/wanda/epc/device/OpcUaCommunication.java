@@ -177,17 +177,6 @@ public class OpcUaCommunication extends BaseDevice {
         }
     }
 
-    public void syncRedis() {
-        Set<String> keys = redisUtil.scan("data." + "Pj" + gcId + "." + gatewayId + ".*");
-        if (!CollectionUtils.isEmpty(keys)) {//data.开头的
-            for (String key : keys) {
-                DeviceMessage dm = JSON.parseObject(JSON.toJSONString(redisUtil.get(key)), DeviceMessage.class);
-                logger.info("开始同步{}的数据值为{},", dm.getEqId() + dm.getParamId(), dm.getValue());
-                dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                commonDevice.sendAllMessage(dm);
-            }
-        }
-    }
 
 
     @Async

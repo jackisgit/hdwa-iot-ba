@@ -19,10 +19,4 @@ public class CommonTask {
     @Autowired
     private OpcUaCommunication device;// opc
 
-    @Scheduled(cron = "0 */1 * * * ?")
-    public Boolean syncRedis() throws Exception {
-        device.syncRedis();
-        return true;
-    }
-
 }
