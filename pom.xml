@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_ba_opc</artifactId>
-    <version>1.1.2-R20230831</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
+    <version>1.2.0-R20230918</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
 
     <dependencies>
         <dependency>
@@ -70,11 +70,11 @@
 <!--                <artifactId>classfinal-maven-plugin</artifactId>-->
 <!--                <version>1.2.1</version>-->
 <!--                <configuration>-->
-<!--                    <password>000000</password>&lt;!&ndash;加密打包之后pom.xml会被删除，不用担心在jar包里找到此密码&ndash;&gt;-->
+<!--                    <password>#</password>&lt;!&ndash;加密打包之后pom.xml会被删除，不用担心在jar包里找到此密码&ndash;&gt;-->
 <!--                    <packages>com.wanda</packages>-->
-<!--&lt;!&ndash;                    <cfgfiles>*.yml</cfgfiles>&ndash;&gt;-->
+<!--                    &lt;!&ndash;                        <cfgfiles>*.yml</cfgfiles>&ndash;&gt;-->
 <!--                    <excludes>org.spring</excludes>-->
-<!--&lt;!&ndash;                    <code>E9646514692A830634E750052E771B920CE23DE14C0972BD574672752DCA8201C945B006EFAB0B9EBFD6A0CC8E403730</code>&ndash;&gt;-->
+<!--                    <code>6755E40E2B44997B1478AA8536978149D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>-->
 <!--                    &lt;!&ndash; <libjars>a.jar,b.jar</libjars> &ndash;&gt;-->
 <!--                </configuration>-->
 <!--                <executions>-->
