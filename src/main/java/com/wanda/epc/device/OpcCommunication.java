@@ -52,9 +52,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Autowired
     CommonDevice commonDevice;
 
-    @Value("${opc.isNotBoolean}")
-    private Boolean isNotBoolean = false;
-
     private AutoReconnectController autos = null;
 
 
@@ -169,14 +166,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         commonDevice.feedback(message);
         String outParamId = deviceMessage.getOutParamId();
         Item item = itemMap.get(outParamId);
-        JIVariant jiVariant = null;
-        if (isNotBoolean == null || isNotBoolean) {
-            jiVariant = new JIVariant(value);
-        } else {
-            Boolean boolValue = value.equals("1.0") ? true : false;
-            jiVariant = new JIVariant(boolValue);
-            logger.info("控制指令===================" + item.getId() + "===================转换值：" + boolValue);
-        }
+        JIVariant jiVariant = new JIVariant(value);
         try {
             Integer write = item.write(jiVariant);
             logger.info("控制指令===================" + item.getId() + "===================控制值：" + value + "===================控制结果：" + write);
