@@ -277,7 +277,11 @@ public class OpcCommunicationAsync extends BaseDevice {
         if (this.access !=null){
             access.unbind();
         }
+        if (this.opcItems !=null){
+            opcItems.clear();
+        }
         this.autos = null;
         this.server = null;
+        this.opcItems = new HashMap<String, Item>();
     }
 }
