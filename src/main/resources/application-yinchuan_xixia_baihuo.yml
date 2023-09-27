@@ -36,5 +36,5 @@ opc:
   #域 为空即可
   domain: ""
   #注册表id
-  clsid: 22B3869F-0BAE-11D2-968D-00E02922F9E8
+  clsid: d3260b62-f717-11d1-af73-0000c001f8e4
   progId: ""
