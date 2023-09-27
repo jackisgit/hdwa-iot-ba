@@ -1,0 +1,41 @@
+#济宁太白路
+mqtt:
+  hostUrl: tcp://10.79.16.198:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3708110130-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 10.79.16.198
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3708110130
+  subsystem: ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 200.0.0.222
+  user: administrator
+  password: Hy2255110
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: D3260B62-F717-11D1-AF73-0000C001F8E4
+  progId: ""
+updateRate: 30000
