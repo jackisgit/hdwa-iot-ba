@@ -38,4 +38,4 @@ opc:
   #注册表id
   clsid: D3260B62-F717-11D1-AF73-0000C001F8E4
   progId: ""
-updateRate: 30000
+updateRate: 15000

@@ -63,31 +63,31 @@
     </dependencies>
 
 
-    <build>
-        <plugins>
-            <plugin>
-                <!-- https://gitee.com/roseboy/classfinal -->
-                <groupId>net.roseboy</groupId>
-                <artifactId>classfinal-maven-plugin</artifactId>
-                <version>1.2.1</version>
-                <configuration>
-                    <password>#</password>
-                    <packages>com.wanda</packages>
-                    <!--                        <cfgfiles>*.yml</cfgfiles>-->
-                    <excludes>org.spring</excludes>
-                    <code>E29303595B7E15D1F306334CAB12582FD41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>
-                    <!-- <libjars>a.jar,b.jar</libjars> -->
-                </configuration>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>classFinal</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
+<!--    <build>-->
+<!--        <plugins>-->
+<!--            <plugin>-->
+<!--                &lt;!&ndash; https://gitee.com/roseboy/classfinal &ndash;&gt;-->
+<!--                <groupId>net.roseboy</groupId>-->
+<!--                <artifactId>classfinal-maven-plugin</artifactId>-->
+<!--                <version>1.2.1</version>-->
+<!--                <configuration>-->
+<!--                    <password>#</password>-->
+<!--                    <packages>com.wanda</packages>-->
+<!--                    &lt;!&ndash;                        <cfgfiles>*.yml</cfgfiles>&ndash;&gt;-->
+<!--                    <excludes>org.spring</excludes>-->
+<!--                    <code>E29303595B7E15D1F306334CAB12582FD41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>-->
+<!--                    &lt;!&ndash; <libjars>a.jar,b.jar</libjars> &ndash;&gt;-->
+<!--                </configuration>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <phase>package</phase>-->
+<!--                        <goals>-->
+<!--                            <goal>classFinal</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
+<!--        </plugins>-->
+<!--    </build>-->
 
 </project>
