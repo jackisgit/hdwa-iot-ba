@@ -1,0 +1,41 @@
+#银川西夏
+mqtt:
+  hostUrl: tcp://10.21.16.85:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj6401050020-babh
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 10.21.16.85
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BABH
+  gcId: 6401050020
+  subsystem: ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 192.168.1.200
+  user: administrator
+  password: baihuo
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 22B3869F-0BAE-11D2-968D-00E02922F9E8
+  progId: ""
+updateRate: 15000
