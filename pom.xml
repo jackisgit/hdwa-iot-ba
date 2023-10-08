@@ -74,7 +74,7 @@
 <!--                    <packages>com.wanda</packages>-->
 <!--                    &lt;!&ndash;                        <cfgfiles>*.yml</cfgfiles>&ndash;&gt;-->
 <!--                    <excludes>org.spring</excludes>-->
-<!--                    <code>6755E40E2B44997B1478AA8536978149D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>-->
+<!--                    <code>6755E40E2B44997B1478AA8536978149D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>&lt;!&ndash;东营西城&ndash;&gt;-->
 <!--                    &lt;!&ndash; <libjars>a.jar,b.jar</libjars> &ndash;&gt;-->
 <!--                </configuration>-->
 <!--                <executions>-->
