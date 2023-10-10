@@ -1,6 +1,6 @@
 #测试环境
 mqtt:
-  hostUrl: tcp://127.0.0.1:1883
+  hostUrl: tcp://10.199.205.79:1883
   username: admin
   password: wanda@1234
   client-id: IOT-EPC-Pj2102110210-ba
@@ -15,7 +15,7 @@ mqtt:
 spring:
     #redis配置
   redis:
-    host: 127.0.0.1
+    host: 10.199.205.79
     port: 16379
     password:
 
@@ -30,7 +30,7 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 127.0.0.1
+  host: 10.199.205.79
   user: administrator
   password: wanda1@3456
   #域 为空即可
