@@ -75,7 +75,9 @@
                     <!--                        <cfgfiles>*.yml</cfgfiles>-->
                     <excludes>org.spring</excludes>
 <!--                    <code>6755E40E2B44997B1478AA8536978149D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code>&lt;!&ndash;东营西城&ndash;&gt;-->
-                    <code>F90689D50E4A5AD0ACE8E70805F23A82D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code> <!-- 齐齐哈尔 -->
+<!--                    <code>F90689D50E4A5AD0ACE8E70805F23A82D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code> &lt;!&ndash; 齐齐哈尔 &ndash;&gt;-->
+                    <code>3228E648CD1BA1EC213D601ACBC22C92D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E</code> <!-- 重庆万州 -->
+
                     <!-- <libjars>a.jar,b.jar</libjars> -->
                 </configuration>
                 <executions>

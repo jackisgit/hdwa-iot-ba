@@ -32,7 +32,7 @@ epc:
 opc:
   host: 10.6.10.150
   user: administrator
-  password:  Wander_123456
+  password: Wander_123456
   #域 为空即可
   domain: ""
   #注册表id
