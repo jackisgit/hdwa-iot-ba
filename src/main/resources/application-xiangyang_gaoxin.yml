@@ -19,7 +19,7 @@ spring:
     port: 16379
     password:
 
-beanName: opcCommunication
+beanName: opcCommunicationAsync
 
 server:
   port: 9030
