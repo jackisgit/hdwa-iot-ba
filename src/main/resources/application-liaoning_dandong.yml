@@ -24,8 +24,8 @@ epc:
   threadNum: 20
 beanName: bacnetCommunication
 bacnet:
-  ip: 192.168.1.232
+  ip: 192.168.1.231
   port: 47808
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
-  priority: 1
+  priority: 16

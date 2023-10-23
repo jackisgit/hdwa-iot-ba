@@ -28,4 +28,4 @@ bacnet:
   port: 47808
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
-  priority: 1
+  priority: 16
