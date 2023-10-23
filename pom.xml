@@ -8,7 +8,8 @@
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>iot_epc_ba</artifactId>
+    <artifactId>iot_epc_ba_bacnet</artifactId>
+    <version>1.0.0-R20231023</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
 
     <dependencies>
         <dependency>
@@ -16,53 +17,40 @@
             <artifactId>iot_epc_common</artifactId>
             <version>${iot_epc_common.version}</version>
         </dependency>
-        <!--utgard start opc da通讯协议包-->
         <dependency>
-            <groupId>org.openscada.external</groupId>
-            <artifactId>org.openscada.external.jcifs</artifactId>
-            <version>${external.jcifs.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.bouncycastle</groupId>
-                    <artifactId>bcprov-jdk15on</artifactId>
-                </exclusion>
-            </exclusions>
+            <groupId>com.infiniteautomation</groupId>
+            <artifactId>bacnet4j</artifactId>
+            <version>5.0.2</version>
         </dependency>
         <dependency>
-            <groupId>org.openscada.jinterop</groupId>
-            <artifactId>org.openscada.jinterop.core</artifactId>
-            <version>${jinterop.core.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openscada.jinterop</groupId>
-            <artifactId>org.openscada.jinterop.deps</artifactId>
-            <version>${jinterop.deps.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.bouncycastle</groupId>
-                    <artifactId>bcprov-jdk15on</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.openscada.utgard</groupId>
-            <artifactId>org.openscada.opc.dcom</artifactId>
-            <version>${opc.dcom.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openscada.utgard</groupId>
-            <artifactId>org.openscada.opc.lib</artifactId>
-            <version>${opc.lib.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk16</artifactId>
-            <version>${bcprov-jdk16.version}</version>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>knife4j-spring-boot-autoconfigure</artifactId>
+            <version>2.0.5</version>
         </dependency>
     </dependencies>
-
-    <build>
-        <finalName>IEPC_BA</finalName>
-    </build>
-
+    <repositories>
+        <!-- BACnet4J -->
+        <repository>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+            <id>ias-snapshots</id>
+            <name>Infinite Automation Snapshot Repository</name>
+            <url>https://maven.mangoautomation.net/repository/ias-snapshot/</url>
+        </repository>
+        <repository>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+            <id>ias-releases</id>
+            <name>Infinite Automation Release Repository</name>
+            <url>https://maven.mangoautomation.net/repository/ias-release/</url>
+        </repository>
+    </repositories>
 </project>
