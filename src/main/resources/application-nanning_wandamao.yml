@@ -1,0 +1,39 @@
+mqtt:
+  hostUrl: tcp://10.13.62.168:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj4501091000-${spring.profiles.active}
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  redis:
+    host: 10.13.62.168
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 4501091000
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 20
+opc:
+  host: 10.13.62.168
+  user: administrator
+  password: admin,123
+  #域 为空即可
+  domain: localhost
+  #注册表id
+  clsid: B7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
+  progId:
+updateRate: 5000

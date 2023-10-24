@@ -135,7 +135,7 @@ public class OpcCommunicationAsync extends BaseDevice {
                                 }
                             }
                             if (value == null) {
-//                                value = null;
+                                value = "0";
                                 logger.warn("点位: {} type is {} ; value is null ", outParam, i);
                             } else {
                                 if (value.equals("0.00")) {
