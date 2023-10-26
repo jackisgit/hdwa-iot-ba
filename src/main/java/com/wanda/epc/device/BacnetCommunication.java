@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import javax.annotation.PostConstruct;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @program: iot_dapc
@@ -42,16 +44,22 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Autowired
     CommonDevice commonDevice;
 
-
-    private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
-
-    private LocalDevice device;
-
     @Value("${bacnet.ip}")
     private String ip;
 
     @Value("${bacnet.port}")
     private int port;
+
+    @Value("${epc.threadNum}")
+    private int threadNum;
+
+    private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
+
+    private Map<String, RemoteDevice> deviceMap = new HashMap<>();
+
+    private LocalDevice device;
+
+    private ExecutorService executor = Executors.newFixedThreadPool(threadNum);
 
     /***
      * 掩码
@@ -67,6 +75,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      */
     @Value("${bacnet.priority}")
     private int priority;
+
+
 
     @PostConstruct
     public void init() {
@@ -90,38 +100,56 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     }
 
     @Override
-    public boolean processData() throws BACnetException, InterruptedException {
+    public boolean processData() throws  InterruptedException {
         if (!addressMap.isEmpty()){
             for (String deviceId: addressMap.keySet()){
-                RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
+                RemoteDevice remoteDevice = deviceMap.get(deviceId);
                 List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
-                logger.info("{}设备初始化成功", deviceId);
-                RequestUtils.readOidPresentValues(device, rd, objectIdentifiers, new ReadListener(){
-                    @Override
-                    public boolean progress(double progress, int deviceId,
-                                            ObjectIdentifier oid, PropertyIdentifier pid,
-                                            UnsignedInteger pin, Encodable value) {
-                        logger.info("点位oid========{} 采集value========【{}】 ", oid.toString(), value.toString());
-                        String v = valueHandle(value.toString());
-                        String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                        List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
-                        if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                            for (DeviceMessage deviceMessage : deviceMessagesList){
-                                deviceMessage.setValue(v);
-                                sendMessage(deviceMessage);
+                if (!CollectionUtils.isEmpty(objectIdentifiers)){
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                RequestUtils.readOidPresentValues(device, remoteDevice, objectIdentifiers, new ReadListener(){
+                                    @Override
+                                    public boolean progress(double progress, int deviceId,
+                                                            ObjectIdentifier oid, PropertyIdentifier pid,
+                                                            UnsignedInteger pin, Encodable value) {
+                                        String handleValue = valueHandle(value.toString());
+                                        String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                        logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
+                                        List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
+                                        if (!CollectionUtils.isEmpty(deviceMessagesList)){
+                                            for (DeviceMessage deviceMessage : deviceMessagesList){
+                                                deviceMessage.setValue(handleValue);
+                                                sendMessage(deviceMessage);
+                                            }
+                                        }
+                                        return false;
+                                    }
+                                });
+                            }catch (Exception e){
+                                logger.info("读取{}设备失败", deviceId);
                             }
                         }
-                        return false;
-                    }
-                });
-                Thread.sleep(1000);
+                    });
+                }
             }
         }else {
             logger.info("加载到的点位全部为空");
         }
+
         manualAutoSetStatus();
         return true;
     }
+
+    private class PingRunner implements Runnable {
+        @Override
+        public void run() {
+
+        }
+    }
+
 
     private void manualAutoSetStatus(){
         Set<String> keys = redisUtil.scan("manualAutoSet*");
@@ -190,29 +218,36 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      */
     private void loadAddressList(){
         for (String outParamId :deviceParamListMap.keySet()){
-            String[] key = outParamId.split("\\.");
-            if (key.length == 3){
-                String deviceId = key[0];
-                String dataType = key[1];
-                Integer sn = Integer.valueOf(key[2]);
-                ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
-                if (oid !=null){
-                    boolean result = this.addressMap.containsKey(deviceId);
-                    if (result) {
-                        List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
-                        objectIdentifiers.add(oid);
-                        addressMap.put(deviceId, objectIdentifiers);
-                    } else {
-                        List<ObjectIdentifier> objectIdentifiers = new ArrayList<>();
-                        objectIdentifiers.add(oid);
-                        addressMap.put(deviceId, objectIdentifiers);
+            try {
+                String[] key = outParamId.split("\\.");
+                if (key.length == 3){
+                    String deviceId = key[0];
+                    String dataType = key[1];
+                    Integer sn = Integer.valueOf(key[2]);
+                    ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
+                    if (oid !=null){
+                        boolean result = this.addressMap.containsKey(deviceId);
+                        if (result) {
+                            List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
+                            objectIdentifiers.add(oid);
+                            addressMap.put(deviceId, objectIdentifiers);
+                            RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
+                            deviceMap.put(deviceId, rd);
+                        } else {
+                            List<ObjectIdentifier> objectIdentifiers = new ArrayList<>();
+                            objectIdentifiers.add(oid);
+                            addressMap.put(deviceId, objectIdentifiers);
+                        }
+                    }else {
+                        logger.info("【{}】点位数据类型不符合规范，请检查绑点!", outParamId);
                     }
                 }else {
-                    logger.info("【{}】点位数据类型不符合规范，请检查绑点!", outParamId);
+                    logger.info("【{}】点位不符合规范，请检查绑点!", outParamId);
                 }
-            }else {
-                logger.info("【{}】点位不符合规范，请检查绑点!", outParamId);
+            }catch (Exception e){
+                logger.info("【{}】点位错误，请检查绑点!", outParamId);
             }
+
         }
         logger.info("点位加载完毕");
     }

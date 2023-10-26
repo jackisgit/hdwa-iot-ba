@@ -19,7 +19,7 @@ public class CommonTask {
     @Autowired
     private BacnetCommunication device;
 
-    @Scheduled(cron = "0/30 * * * * ?")
+    @Scheduled(cron = "0/20 * * * * ?")
     public boolean process() throws Exception {
         device.processData();
         return true;
