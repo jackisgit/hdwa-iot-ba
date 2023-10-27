@@ -17,6 +17,7 @@ import com.serotonin.bacnet4j.util.ReadListener;
 import com.serotonin.bacnet4j.util.RequestUtils;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
 import javax.annotation.PostConstruct;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -112,15 +114,18 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                     public boolean progress(double progress, int deviceId,
                                                             ObjectIdentifier oid, PropertyIdentifier pid,
                                                             UnsignedInteger pin, Encodable value) {
-                                        String handleValue = valueHandle(value.toString());
-                                        String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                        logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
-                                        List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
-                                        if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                                            for (DeviceMessage deviceMessage : deviceMessagesList){
-                                                deviceMessage.setValue(handleValue);
-                                                sendMessage(deviceMessage);
+                                        if(StringUtils.isNotEmpty(String.valueOf(value))){
+                                            String handleValue = valueHandle(value.toString());
+                                            String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                            logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
+                                            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
+                                            if (!CollectionUtils.isEmpty(deviceMessagesList)){
+                                                for (DeviceMessage deviceMessage : deviceMessagesList){
+                                                    deviceMessage.setValue(handleValue);
+                                                    sendMessage(deviceMessage);
+                                                }
                                             }
+                                            return false;
                                         }
                                         return false;
                                     }
