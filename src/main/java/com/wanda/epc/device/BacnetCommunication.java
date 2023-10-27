@@ -50,16 +50,13 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.port}")
     private int port;
 
-    @Value("${epc.threadNum}")
-    private int threadNum;
-
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
     private Map<String, RemoteDevice> deviceMap = new HashMap<>();
 
     private LocalDevice device;
 
-    private ExecutorService executor = Executors.newFixedThreadPool(threadNum);
+    private ExecutorService executor = Executors.newFixedThreadPool(10);
 
     /***
      * 掩码
@@ -100,7 +97,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     }
 
     @Override
-    public boolean processData() throws  InterruptedException {
+    public boolean processData() {
         if (!addressMap.isEmpty()){
             for (String deviceId: addressMap.keySet()){
                 RemoteDevice remoteDevice = deviceMap.get(deviceId);
@@ -294,6 +291,11 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             value = "0";
         }else if (value.equals("active")){
             value = "1";
+        }
+        if (value.indexOf(".") != -1) {
+            int decimalIndex = value.indexOf(".");
+            int endIndex = Math.min(decimalIndex + 3, value.length());
+            return  value.substring(0, endIndex);
         }
         return value;
     }

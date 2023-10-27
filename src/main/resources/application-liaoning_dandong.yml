@@ -21,7 +21,7 @@ epc:
   gatewayId: BA
   gcId: 2106030080
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
-  threadNum: 20
+  threadNum: 10
 beanName: bacnetCommunication
 bacnet:
   ip: 192.168.1.231

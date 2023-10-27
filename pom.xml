@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_ba_bacnet</artifactId>
-    <version>1.0.0-R20231023</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
+    <version>1.0.1-R20231026</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
 
     <dependencies>
         <dependency>
