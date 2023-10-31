@@ -26,7 +26,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-
 import javax.annotation.PostConstruct;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -145,13 +144,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         return true;
     }
 
-    private class PingRunner implements Runnable {
-        @Override
-        public void run() {
-
-        }
-    }
-
 
     private void manualAutoSetStatus(){
         Set<String> keys = redisUtil.scan("manualAutoSet*");
@@ -198,9 +190,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             Encodable encodable = controlDataByType(dataType, Integer.valueOf(value));
             try {
                 RequestUtils.writeProperty(device, rd, oid, PropertyIdentifier.presentValue, encodable, priority);
-                logger.info("控制指令==================点位:{}==================控制值:{}==================", oid.toString(), value);
+                logger.info("下发指令==================点位:{}==================控制值:{}==================", outParamId, value);
             }catch (Exception e){
-                logger.info("控制失败+++++++++++++++++点位:{}+++++++++++++++++控制值：{}+++++++++++++++++", oid.toString(),value);
+                logger.info("控制失败+++++++++++++++++点位:{}+++++++++++++++++控制值：{}+++++++++++++++++", outParamId,value);
             }
         }
     }
