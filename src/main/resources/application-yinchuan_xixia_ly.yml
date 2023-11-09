@@ -1,0 +1,40 @@
+#银川西夏
+mqtt:
+  hostUrl: tcp://10.21.16.85:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj6401050020-ly
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 10.21.16.85
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: LY
+  gcId: 6401050020
+  subsystem: ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 10.21.16.85
+  user: administrator
+  password: wanda@1234
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
+  progId: ""
