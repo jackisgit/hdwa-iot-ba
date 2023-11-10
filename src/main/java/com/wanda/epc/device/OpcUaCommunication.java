@@ -1,9 +1,6 @@
 package com.wanda.epc.device;
 
-import com.alibaba.fastjson.JSON;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.param.DispatchResult;
-import com.wanda.epc.util.ConvertUtil;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
 import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
@@ -21,13 +18,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-
 import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint;
 
 /**
@@ -44,13 +38,6 @@ public class OpcUaCommunication extends BaseDevice {
     @Autowired
     CommonDevice commonDevice;
 
-    @Value("${epc.gcId}")
-    private String gcId;
-
-    @Value("${epc.gatewayId}")
-    private String gatewayId;
-
-    private String clientId = "IOT-EPC-Pj3505030030-" + gatewayId;
     /**
      * 身份验证
      */

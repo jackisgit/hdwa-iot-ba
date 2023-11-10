@@ -1,0 +1,33 @@
+#遵义习水
+mqtt:
+  hostUrl: tcp://10.107.192.21:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj5203300010-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.107.192.21
+    port: 16379
+    password:
+
+beanName: opcUaCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: ZM
+  gcId: 5203300010
+  subsystem: ggzm/
+  threadNum: 10
+opc:
+  endPointUrl: opc.tcp://192.168.20.253:4840/opcua/server/
