@@ -1,0 +1,40 @@
+#内江东兴
+mqtt:
+  hostUrl: tcp://10.132.16.106:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj5110110020-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.132.16.106
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 5110110020
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 192.168.1.210
+  user: administrator
+  password: 123456
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 6031BF75-9CF2-11d1-A97B-00C04FC01389
+  progId: ""
