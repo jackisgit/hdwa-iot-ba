@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.ObjectUtils;
 import javax.annotation.PostConstruct;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -57,7 +58,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     private LocalDevice device;
 
-    private ExecutorService executor = Executors.newFixedThreadPool(10);
+    private ExecutorService executor = Executors.newFixedThreadPool(5);
 
     /***
      * 掩码
@@ -98,42 +99,50 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     }
 
     @Override
-    public boolean processData() {
+    public boolean processData(){
         if (!addressMap.isEmpty()){
             for (String deviceId: addressMap.keySet()){
-                RemoteDevice remoteDevice = deviceMap.get(deviceId);
-                List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
-                if (!CollectionUtils.isEmpty(objectIdentifiers)){
-                    executor.execute(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                RequestUtils.readOidPresentValues(device, remoteDevice, objectIdentifiers, new ReadListener(){
-                                    @Override
-                                    public boolean progress(double progress, int deviceId,
-                                                            ObjectIdentifier oid, PropertyIdentifier pid,
-                                                            UnsignedInteger pin, Encodable value) {
-                                        if(StringUtils.isNotEmpty(String.valueOf(value))){
-                                            String handleValue = valueHandle(value.toString());
-                                            String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                            logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
-                                            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
-                                            if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                                                for (DeviceMessage deviceMessage : deviceMessagesList){
-                                                    deviceMessage.setValue(handleValue);
-                                                    sendMessage(deviceMessage);
+                try {
+                    if (ObjectUtils.isEmpty(deviceMap.get(deviceId))){
+                        RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
+                        deviceMap.put(deviceId, rd);
+                    }
+                    RemoteDevice remoteDevice = deviceMap.get(deviceId);
+                    List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
+                    if (!CollectionUtils.isEmpty(objectIdentifiers)){
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    RequestUtils.readOidPresentValues(device, remoteDevice, objectIdentifiers, new ReadListener(){
+                                        @Override
+                                        public boolean progress(double progress, int deviceId,
+                                                                ObjectIdentifier oid, PropertyIdentifier pid,
+                                                                UnsignedInteger pin, Encodable value) {
+                                            if(StringUtils.isNotEmpty(String.valueOf(value))){
+                                                String handleValue = valueHandle(value.toString());
+                                                String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                                logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
+                                                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
+                                                if (!CollectionUtils.isEmpty(deviceMessagesList)){
+                                                    for (DeviceMessage deviceMessage : deviceMessagesList){
+                                                        deviceMessage.setValue(handleValue);
+                                                        sendMessage(deviceMessage);
+                                                    }
                                                 }
+                                                return false;
                                             }
                                             return false;
                                         }
-                                        return false;
-                                    }
-                                });
-                            }catch (Exception e){
-                                logger.info("读取{}设备失败", deviceId);
+                                    });
+                                }catch (Exception e){
+                                    logger.info("读取{}设备失败", deviceId);
+                                }
                             }
-                        }
-                    });
+                        });
+                    }
+                }catch (BACnetException e){
+                    logger.info("设备【{}】连接异常", deviceId);
                 }
             }
         }else {
@@ -173,7 +182,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws BACnetException {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) {
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
@@ -183,7 +192,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             String dataType = key[1];
             Integer sn = Integer.valueOf(key[2]);
             ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
-            RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
+            RemoteDevice rd = deviceMap.get(deviceId);
             if (value.indexOf(".") != -1) {
                 value = value.substring(0, value.indexOf("."));
             }
@@ -225,8 +234,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                             List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
                             objectIdentifiers.add(oid);
                             addressMap.put(deviceId, objectIdentifiers);
-                            RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
-                            deviceMap.put(deviceId, rd);
                         } else {
                             List<ObjectIdentifier> objectIdentifiers = new ArrayList<>();
                             objectIdentifiers.add(oid);
