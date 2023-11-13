@@ -36,6 +36,6 @@ opc:
   #域 为空即可
   domain: ""
   #注册表id
-  clsid: 22B3869F-0BAE-11D2-968D-00E02922F9E8
+  clsid: D3260B62-F717-11D1-AF73-0000C001F8E4
   progId: ""
 updateRate: 15000
