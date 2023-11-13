@@ -12,11 +12,9 @@ import org.eclipse.milo.opcua.stack.core.UaException;
 import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
 import org.eclipse.milo.opcua.stack.core.types.builtin.*;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
-import org.eclipse.milo.opcua.stack.core.types.enumerated.MonitoringMode;
-import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
-import org.eclipse.milo.opcua.stack.core.types.structured.MonitoredItemCreateRequest;
-import org.eclipse.milo.opcua.stack.core.types.structured.MonitoringParameters;
-import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId;
+import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.*;
+import org.eclipse.milo.opcua.stack.core.types.structured.*;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Files;
@@ -26,7 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static cn.hutool.core.collection.CollUtil.toList;
+import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint;
 
 @Service
 public class Demo {
@@ -281,4 +283,53 @@ public class Demo {
 //        subscribe(client);
 //      managedSubscriptionEvent(client);
     }
+
+//    public void browseNode() {
+//
+//        try {
+//            opcClient.connect().get();
+//            browseNode("", opcClient, Identifiers.RootFolder);
+//
+//        } catch (InterruptedException e) {
+//            e.printStackTrace();
+//        } catch (ExecutionException e) {
+//            e.printStackTrace();
+//        }
+//    }
+//    /**
+//     * 浏览节点（抽取方法）
+//     *
+//     * @param indent
+//     * @param client
+//     * @param browseRoot
+//     */
+//    private void browseNode(String indent, OpcUaClient client, NodeId browseRoot) {
+//
+//        BrowseDescription browse = new BrowseDescription(
+//                browseRoot,
+//                BrowseDirection.Forward,
+//                Identifiers.References,
+//                true,
+//                uint(NodeClass.Object.getValue() | NodeClass.Variable.getValue()),
+//                uint(BrowseResultMask.All.getValue())
+//        );
+//        try {
+//            BrowseResult browseResult = client.browse(browse).get();
+//
+//            List<ReferenceDescription> references = toList(browseResult.getReferences());
+//
+//            for (ReferenceDescription rd : references) {
+////                logger.info("{} Node={}", indent, rd.getBrowseName().getName());
+//                NodeId referenceTypeId = rd.getReferenceTypeId();
+//                UShort namespaceIndex = referenceTypeId.getNamespaceIndex();
+//                String o = String.valueOf(referenceTypeId.getIdentifier());
+//                logger.info("Identifier：{}    namespaceIndex：{}",o,namespaceIndex);
+//                // recursively browse to children
+//                rd.getNodeId().toNodeId(client.getNamespaceTable())
+//                        .ifPresent(nodeId -> browseNode(indent + "  ", client, nodeId));
+//            }
+//        } catch (InterruptedException | ExecutionException e) {
+//            logger.error("Browsing nodeId={} failed: {}", browseRoot, e.getMessage(), e);
+//        }
+//    }
 }

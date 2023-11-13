@@ -3,7 +3,7 @@ mqtt:
   hostUrl: tcp://10.107.192.21:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj5203300010-ba
+  client-id: IOT-EPC-Pj5203300010-zm
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -23,11 +23,14 @@ beanName: opcUaCommunication
 
 server:
   port: 9030
+
 #广场ID及GatewayId
 epc:
   gatewayId: ZM
   gcId: 5203300010
   subsystem: ggzm/
   threadNum: 10
+#dataType 0字符串 1整形
 opc:
   endPointUrl: opc.tcp://192.168.20.253:4840/opcua/server/
+  dataType: 1
