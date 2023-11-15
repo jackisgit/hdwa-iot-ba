@@ -18,7 +18,7 @@ spring:
     password:
 # 采集器配置
 epc:
-  gatewayId: BA
+  gatewayId: LY
   gcId: 5110110020
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
