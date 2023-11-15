@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import javax.annotation.PostConstruct;
+import javax.swing.text.html.ObjectView;
 import java.util.*;
 
 /**
@@ -106,17 +107,19 @@ public class HexinBaDevice extends BaseDevice {
      * @author LiuRS
      * @date: 2023/8/28 16:03
      */
-    public void writeData(String accessToken, String outParamId, String value) {
+    public void writeData(String accessToken, String outParamId, Object value) {
         try {
             HashMap<String, String> header = new HashMap<>();
             header.put("Token",accessToken);
             header.put("appId",appId);
             header.put("Content-Type","application/json");
-            HashMap<String, Map<String,Object>> param = new HashMap<>();
+            HashMap<String, List<Map<String, Object>>> param = new HashMap<>();
+            List<Map<String, Object>> listMap = new ArrayList<>();
             HashMap<String, Object> paramPoint = new HashMap<>();
             paramPoint.put("pointId" ,outParamId);
             paramPoint.put("value" ,value);
-            param.put("aryPoints" ,paramPoint);
+            listMap.add(paramPoint);
+            param.put("aryPoints" ,listMap);
             ObjectMapper objectMapper = new ObjectMapper();
             String json = objectMapper.writeValueAsString(param);
             String result = HttpClientUtil.postJson(writeDataUrl, null, header, json);
@@ -148,8 +151,8 @@ public class HexinBaDevice extends BaseDevice {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
         String accessToken = getAccessToken();
-        value = zeroSuppression(value);
-        writeData(accessToken, outParamId, value);
+        Object objectValue = zeroSuppression(value);
+        writeData(accessToken, outParamId, objectValue);
     }
 
     @Override
@@ -162,11 +165,14 @@ public class HexinBaDevice extends BaseDevice {
      * @param value
      * @return
      */
-   private  String  zeroSuppression(String value){
+   private  Object  zeroSuppression(String value){
+       Integer intValue ;
         if (value.indexOf(".")!=-1){
             String[] split = value.split("\\.");
             if (split[1].equals("0") || split[1].equals("00")){
                 value = value.substring(0, value.indexOf("."));
+                intValue = Integer.valueOf(value);
+                return intValue;
             }
         }
         return value;
