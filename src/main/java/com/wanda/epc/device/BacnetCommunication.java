@@ -58,7 +58,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     private LocalDevice device;
 
-    private ExecutorService executor = Executors.newFixedThreadPool(5);
+    private ExecutorService executor = Executors.newFixedThreadPool(10);
 
     /***
      * 掩码
