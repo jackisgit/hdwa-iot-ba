@@ -1,0 +1,42 @@
+#漳州乡城
+mqtt:
+  hostUrl: tcp://10.71.32.102:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3506020070-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 10.71.32.102
+    port: 16379
+    password:
+
+beanName: opcCommunicationAsync
+
+server:
+  port: 9030
+
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3506020070
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 192.168.12.2
+  user: administrator
+  password: Shyl-8888
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: c6c83062-6c69-11d4-80ff-00c04f790f3e
+  progId: ""
+updateRate: 30000
