@@ -1,0 +1,40 @@
+#沈阳铁西
+mqtt:
+  hostUrl: tcp://10.6.10.13:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj2101060150-zm
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+    #redis配置
+  redis:
+    host: 10.6.10.13
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9031
+#广场ID及GatewayId
+epc:
+  gatewayId: ZM
+  gcId: 2101060150
+  subsystem: ggzm/yjzm/
+  threadNum: 10
+opc:
+  host: 10.6.10.39
+  user: administrator
+  password: Wander_123456
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 4EA2713D-CA07-11D4-BEF5-00002120DB5E
+  progId: ""

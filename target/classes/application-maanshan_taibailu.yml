@@ -1,0 +1,41 @@
+#马鞍山太白路
+mqtt:
+  hostUrl: tcp://192.168.1.220:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3405040030-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 192.168.1.220
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9030
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3405040030
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+opc:
+  host: 192.168.1.220
+  user: administrator
+  password: wanda@1234
+  #域 为空即可
+  domain: ""
+  #注册表id
+  clsid: 7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
+  progId: ""
+  isNotBoolean: 0
