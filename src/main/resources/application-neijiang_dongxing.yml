@@ -18,6 +18,10 @@ spring:
     host: 10.132.16.106
     port: 16379
     password:
+  task:
+    scheduling:
+      pool:
+        size: 5
 
 beanName: opcCommunication
 
