@@ -30,7 +30,7 @@ epc:
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
-  host: 192.168.0.6
+  host: 192.168.3.151
   user: administrator
   password: MYfc@123
   #域 为空即可
