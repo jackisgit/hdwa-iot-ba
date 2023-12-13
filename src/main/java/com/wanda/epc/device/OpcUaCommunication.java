@@ -211,6 +211,7 @@ public class OpcUaCommunication extends BaseDevice {
     @Async
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
+        commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         if (deviceMessage != null) {
             String outParamId = deviceMessage.getOutParamId();
@@ -223,7 +224,6 @@ public class OpcUaCommunication extends BaseDevice {
             //写入节点数据
             StatusCode statusCode = opcClient.writeValue(nodeId, nowValue).join();
             logger.info("{}：{}控制结果：==================={}+++++++++++++++++++", outParamId, value, statusCode.isGood());
-            commonDevice.feedback(message);
             //采集
             if (statusCode.isGood()) {
                 process(outParamId);
