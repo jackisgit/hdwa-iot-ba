@@ -33,4 +33,5 @@ epc:
 #dataType 0字符串 1整形
 opc:
   endPointUrl: opc.tcp://192.168.20.253:4840/opcua/server/
-  dataType: 1
+  dataType: 0
+  namespaceIndex: 0

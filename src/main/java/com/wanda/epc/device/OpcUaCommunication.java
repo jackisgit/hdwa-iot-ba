@@ -63,10 +63,17 @@ public class OpcUaCommunication extends BaseDevice {
     private String endPointUrl;
 
     /**
-     * 端点URL
+     * 数据类型
      */
     @Value("${opc.dataType}")
     private Integer dataType;
+
+    /**
+     * 命名空间
+     */
+    @Value("${opc.namespaceIndex:2}")
+    private Integer namespaceIndex;
+
 
     private static OpcUaClient opcClient;
 
@@ -107,7 +114,6 @@ public class OpcUaCommunication extends BaseDevice {
     }
 
     private void loadAddressList() {
-        int namespaceIndex = 2;
         NodeId nodeId = null;
         for (String identifier :deviceParamListMap.keySet()){
             try {
@@ -127,7 +133,6 @@ public class OpcUaCommunication extends BaseDevice {
     }
 
     public boolean process(String identifier){
-        int namespaceIndex = 2;
         NodeId nodeId = new NodeId(namespaceIndex, identifier);
         String valueResult;
         //读取节点数据
