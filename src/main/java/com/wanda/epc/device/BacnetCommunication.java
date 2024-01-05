@@ -17,6 +17,7 @@ import com.serotonin.bacnet4j.util.ReadListener;
 import com.serotonin.bacnet4j.util.RequestUtils;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
+import io.swagger.models.auth.In;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,15 +51,17 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     private String ip;
 
     @Value("${bacnet.port}")
-    private int port;
+    private String port;
 
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
+    private Map<String, Map<String, List<ObjectIdentifier>>> addressMapDevice = new HashMap<>();
+
     private Map<String, RemoteDevice> deviceMap = new HashMap<>();
 
-    private LocalDevice device;
-
     private ExecutorService executor = Executors.newFixedThreadPool(10);
+
+    private Map<String, LocalDevice> registerDevice = new HashMap<>();
 
     /***
      * 掩码
@@ -75,24 +78,31 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.priority}")
     private int priority;
 
-
-
     @PostConstruct
-    public void init() {
+    public void startUp(){
+        List<String> portList = Arrays.asList(port.split(","));
+        for (String devicePort :portList){
+            this.init(ip, devicePort);
+        }
+        loadAddressList();
+    }
+
+    public void init(String ip, String devicePort) {
         try {
             //创建网络对象
+
             IpNetwork network = new IpNetworkBuilder()
                     .withLocalBindAddress(ip)
                     .withSubnet(subnetAddress, networkPrefixLength)
-                    .withPort(port)
+                    .withPort(Integer.valueOf(devicePort))
                     .withReuseAddress(true)
                     .build();
             DefaultTransport transport = new DefaultTransport(network);
-            device = new LocalDevice(new Random().nextInt(10000), transport);
+            LocalDevice device = new LocalDevice(new Random().nextInt(10000), transport);
             device.initialize();
             device.startRemoteDeviceDiscovery();
-            logger.info("设备初始化成功");
-            loadAddressList();
+            registerDevice.put(devicePort ,device);
+            logger.info("{}:{}设备初始化成功" ,ip ,devicePort);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -103,8 +113,12 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         if (!addressMap.isEmpty()){
             for (String deviceId: addressMap.keySet()){
                 try {
+                    String[] split = deviceId.split("_");
+                    String port = split[0];
+                    String remoteDeviceId = split[1];
+                    LocalDevice localDevice = registerDevice.get(port);
                     if (ObjectUtils.isEmpty(deviceMap.get(deviceId))){
-                        RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.valueOf(deviceId));
+                        RemoteDevice rd = localDevice.getRemoteDeviceBlocking(Integer.valueOf(remoteDeviceId));
                         deviceMap.put(deviceId, rd);
                     }
                     RemoteDevice remoteDevice = deviceMap.get(deviceId);
@@ -114,7 +128,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                             @Override
                             public void run() {
                                 try {
-                                    RequestUtils.readOidPresentValues(device, remoteDevice, objectIdentifiers, new ReadListener(){
+                                    RequestUtils.readOidPresentValues(localDevice, remoteDevice, objectIdentifiers, new ReadListener(){
                                         @Override
                                         public boolean progress(double progress, int deviceId,
                                                                 ObjectIdentifier oid, PropertyIdentifier pid,
@@ -122,8 +136,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                             if(StringUtils.isNotEmpty(String.valueOf(value))){
                                                 String handleValue = valueHandle(value.toString());
                                                 String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                                logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
-                                                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
+                                                logger.info("端口{}====点位====={}，采集value=======【{}】 " ,port ,outParam ,value.toString());
+                                                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(port+"_"+outParam);
                                                 if (!CollectionUtils.isEmpty(deviceMessagesList)){
                                                     for (DeviceMessage deviceMessage : deviceMessagesList){
                                                         deviceMessage.setValue(handleValue);
@@ -191,6 +205,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             String deviceId = key[0];
             String dataType = key[1];
             Integer sn = Integer.valueOf(key[2]);
+            String[] split = deviceId.split("_");
+            LocalDevice localDevice = registerDevice.get(split[0]);
             ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
             RemoteDevice rd = deviceMap.get(deviceId);
             if (value.indexOf(".") != -1) {
@@ -198,7 +214,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             }
             Encodable encodable = controlDataByType(dataType, Integer.valueOf(value));
             try {
-                RequestUtils.writeProperty(device, rd, oid, PropertyIdentifier.presentValue, encodable, priority);
+                RequestUtils.writeProperty(localDevice, rd, oid, PropertyIdentifier.presentValue, encodable, priority);
                 logger.info("下发指令==================点位:{}==================控制值:{}==================", outParamId, value);
             }catch (Exception e){
                 logger.info("控制失败+++++++++++++++++点位:{}+++++++++++++++++控制值：{}+++++++++++++++++", outParamId,value);
