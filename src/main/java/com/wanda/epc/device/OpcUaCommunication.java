@@ -87,6 +87,10 @@ public class OpcUaCommunication extends BaseDevice {
      */
     private List<NodeId> nodeIdList = new ArrayList<>();
 
+    /***
+     * 启动时初始化 opcClient
+     * @return
+     */
     @PostConstruct
     public OpcUaClient init() {
         try {
@@ -113,6 +117,10 @@ public class OpcUaCommunication extends BaseDevice {
         return null;
     }
 
+    /***
+     * 初始化加载点位
+     * @return
+     */
     private void loadAddressList() {
         NodeId nodeId = null;
         for (String identifier :deviceParamListMap.keySet()){
@@ -128,33 +136,13 @@ public class OpcUaCommunication extends BaseDevice {
                 logger.info("【{}】点位加载异常", identifier);
             }
         }
-
         processData();
     }
 
-    public boolean process(String identifier){
-        NodeId nodeId = new NodeId(namespaceIndex, identifier);
-        String valueResult;
-        //读取节点数据
-        try {
-            DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
-            valueResult = String.valueOf(value.getValue().getValue());
-            logger.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + String.valueOf(value.getValue().getValue()) + "%%%%%%%%%%%%%%%%%%");
-            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
-            if (!CollectionUtils.isEmpty(deviceParamListMap)) {
-                for (DeviceMessage deviceMessage : deviceMessagesList) {
-                    deviceMessage.setValue(valueResult);
-                    sendMessage(deviceMessage);
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return true;
-    }
-
-
-
+    /***
+     * 启动时同步采集所有点位
+     * @return
+     */
     @Override
     public boolean processData(){
         for (String identifier : nodeIdParam.keySet()) {
@@ -175,9 +163,20 @@ public class OpcUaCommunication extends BaseDevice {
                 logger.info("【{}】点位读取异常", identifier);
             }
         }
+        subscribeListener(opcClient, nodeIdParam, nodeIdList);
+        return true;
+    }
+
+    /***
+     * 订阅监听
+     * @return
+     */
+    public void subscribeListener(OpcUaClient opcClient, Map<String, NodeId> nodeIdParam, List<NodeId> nodeIdList){
         try {
             //创建订阅
             ManagedSubscription subscription = ManagedSubscription.create(opcClient);
+            //添加订阅监听器，用于处理断线重连后的订阅问题
+            opcClient.getSubscriptionManager().addSubscriptionListener(new SubscriptionListener(opcClient, nodeIdParam, nodeIdList));
             //监听
             List<ManagedDataItem> dataItemList = subscription.createDataItems(nodeIdList);
             for (ManagedDataItem managedDataItem : dataItemList) {
@@ -185,7 +184,7 @@ public class OpcUaCommunication extends BaseDevice {
                     String identifier = managedDataItem.getNodeId().getIdentifier().toString();
                     String value = t.getValue().getValue().toString();
                     if (value.contains(".")) {
-                       value =  new DecimalFormat("0.##").format(Double.parseDouble(value));
+                        value =  new DecimalFormat("0.##").format(Double.parseDouble(value));
                     }
                     logger.info("===================" + identifier + ": " + value + "===================");
                     List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
@@ -198,11 +197,11 @@ public class OpcUaCommunication extends BaseDevice {
                 });
             }
         } catch (Exception e) {
+            logger.info("订阅异常{}", e.getMessage());
             e.printStackTrace();
         }
-
-        return true;
     }
+
 
     @Override
     public void sendMessage(DeviceMessage dm) {
@@ -234,6 +233,32 @@ public class OpcUaCommunication extends BaseDevice {
                 process(outParamId);
             }
         }
+    }
+
+
+    /***
+     * 控制结束后读取点位
+     * @return
+     */
+    public boolean process(String identifier){
+        NodeId nodeId = new NodeId(namespaceIndex, identifier);
+        String valueResult;
+        //读取节点数据
+        try {
+            DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
+            valueResult = String.valueOf(value.getValue().getValue());
+            logger.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + String.valueOf(value.getValue().getValue()) + "%%%%%%%%%%%%%%%%%%");
+            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
+            if (!CollectionUtils.isEmpty(deviceParamListMap)) {
+                for (DeviceMessage deviceMessage : deviceMessagesList) {
+                    deviceMessage.setValue(valueResult);
+                    sendMessage(deviceMessage);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return true;
     }
 
     @Override
