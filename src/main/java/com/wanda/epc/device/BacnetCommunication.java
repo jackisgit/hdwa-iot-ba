@@ -120,9 +120,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                                                 ObjectIdentifier oid, PropertyIdentifier pid,
                                                                 UnsignedInteger pin, Encodable value) {
                                             if(StringUtils.isNotEmpty(String.valueOf(value))){
-                                                String handleValue = valueHandle(value.toString());
                                                 String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                                logger.info("点位=========={} ，采集value========【{}】 ", outParam, value.toString());
+                                                String handleValue = valueHandle(value.toString(), outParam);
+                                                logger.info("点位=========={} ，采集value========【{}】 ", outParam, handleValue);
                                                 List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
                                                 if (!CollectionUtils.isEmpty(deviceMessagesList)){
                                                     for (DeviceMessage deviceMessage : deviceMessagesList){
@@ -287,15 +287,22 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     /***
      * 将inactive、active转换0和1
+     * 保留两位小数
+     * 错误点位处理
      * @param value
      * @return
      */
-    private String valueHandle(String value){
+    private String valueHandle(String value, String outParam){
         if (value.equals("inactive")){
             value = "0";
         }else if (value.equals("active")){
             value = "1";
         }
+        if (value.contains("error")){
+            value = "0.0";
+            logger.info("{}读取到错误点位,转换为0", outParam);
+        }
+        value = value.contains("error")? "0":value;
         if (value.indexOf(".") != -1) {
             int decimalIndex = value.indexOf(".");
             int endIndex = Math.min(decimalIndex + 3, value.length());
