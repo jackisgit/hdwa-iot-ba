@@ -18,7 +18,7 @@ spring:
     password:
 # 采集器配置
 epc:
-  gatewayId: BACNET
+  gatewayId: BA
   gcId: 4103050100
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 20
@@ -28,4 +28,4 @@ bacnet:
   port: 47808,47813,47814,47811,47818,47816,47817,47815,47822,47812,47820
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
-  priority: 16
+  priority: 8
