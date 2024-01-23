@@ -141,8 +141,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
+        logger.info("开始心跳检测");
+        Item item  = items[0];
         try {
-            Item item = items[0];
             readItem(item);
         } catch (Exception e) {
             logger.info("opc服务器断线，执行重连操作", e);
