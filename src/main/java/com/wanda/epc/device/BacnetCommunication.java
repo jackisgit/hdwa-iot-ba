@@ -115,12 +115,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                 try {
                     String[] split = deviceId.split("_");
                     String port = split[0];
-                    String remoteDeviceId = split[1];
                     LocalDevice localDevice = registerDevice.get(port);
-                    if (ObjectUtils.isEmpty(deviceMap.get(deviceId))){
-                        RemoteDevice rd = localDevice.getRemoteDeviceBlocking(Integer.valueOf(remoteDeviceId));
-                        deviceMap.put(deviceId, rd);
-                    }
                     RemoteDevice remoteDevice = deviceMap.get(deviceId);
                     List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
                     if (!CollectionUtils.isEmpty(objectIdentifiers)){
@@ -155,7 +150,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                             }
                         });
                     }
-                }catch (BACnetException e){
+                }catch (Exception e){
                     logger.info("设备【{}】连接异常", deviceId);
                 }
             }
@@ -243,6 +238,14 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     String deviceId = key[0];
                     String dataType = key[1];
                     Integer sn = Integer.valueOf(key[2]);
+                    String[] split = deviceId.split("_");
+                    String port = split[0];
+                    String remoteDeviceId = split[1];
+                    LocalDevice localDevice = registerDevice.get(port);
+                    if (ObjectUtils.isEmpty(deviceMap.get(deviceId))){
+                        RemoteDevice rd = localDevice.getRemoteDeviceBlocking(Integer.valueOf(remoteDeviceId));
+                        deviceMap.put(deviceId, rd);
+                    }
                     ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
                     if (oid !=null){
                         boolean result = this.addressMap.containsKey(deviceId);
