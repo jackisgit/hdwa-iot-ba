@@ -81,10 +81,10 @@ public class BpdDevice extends BaseDevice {
             String outParam = entry.getKey();
             List<DeviceMessage> deviceMessageList = entry.getValue();
             try {
-                String[] split = outParam.split("_");
+                String[] split = outParam.split("-");
                 if (split.length == 2){
-                    Integer registerTypeId = Integer.valueOf(split[0]);
-                    Integer address = Integer.valueOf(split[1]);
+                    int registerTypeId = Integer.parseInt(split[0]);
+                    int address = Integer.parseInt(split[1]);
                     String value = String.valueOf(readDevInfo(registerTypeId, 4, address, unitId, 2));
                     for (DeviceMessage deviceMessage : deviceMessageList) {
                         deviceMessage.setValue(value);
