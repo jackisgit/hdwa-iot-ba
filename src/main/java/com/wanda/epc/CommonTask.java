@@ -16,13 +16,27 @@ import org.springframework.scheduling.annotation.Scheduled;
 @EnableScheduling
 public class CommonTask {
 
+    public static int flag = 0;
+
     @Autowired
     private BacnetCommunication device;
 
     @Scheduled(cron = "0/20 * * * * ?")
-    public boolean process() throws Exception {
+    public void process() {
+        if (flag == 1) {
+            return;
+        }
         device.processData();
-        return true;
+    }
+
+
+    /**
+     * 设备掉线，定时初始化
+     * @return
+     */
+    @Scheduled(cron = "0 */3 * * * ?")
+    public void init() {
+        device.startUp();
     }
 
 }
