@@ -92,7 +92,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public boolean processData() throws InterruptedException {
-        manualAutoSetStatus();
         for (Map.Entry<String, Item> entry : itemMap.entrySet()) {
             Item item = entry.getValue();
             String value;
@@ -119,7 +118,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return true;
     }
 
-    private void manualAutoSetStatus() {
+    public void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {
