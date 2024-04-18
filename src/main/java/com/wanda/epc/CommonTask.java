@@ -25,7 +25,7 @@ public class CommonTask {
         return true;
     }
 
-    @Scheduled(cron = "0 */3 * * * * ?")
+    @Scheduled(cron = "0 */3 * * * ?")
     public boolean processManualAutoSet() throws Exception {
         device.manualAutoSetStatus();
         return true;
