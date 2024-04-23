@@ -34,7 +34,7 @@ public class CommonTask {
      * 设备掉线，定时初始化
      * @return
      */
-    @Scheduled(cron = "0 */8 * * ?")
+    @Scheduled(cron = "0 0 0/8 * * ?")
     public void init() {
         System.gc();
         device.startUp();
