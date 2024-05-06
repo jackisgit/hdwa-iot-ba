@@ -14,9 +14,9 @@ import com.serotonin.bacnet4j.type.primitive.Real;
 import com.serotonin.bacnet4j.type.primitive.UnsignedInteger;
 import com.serotonin.bacnet4j.util.ReadListener;
 import com.serotonin.bacnet4j.util.RequestUtils;
-import com.wanda.epc.CommonTask;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +24,7 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
@@ -39,6 +40,7 @@ import java.util.concurrent.Executors;
  * @author: Liurs
  * @create: 2022-10-17 17:23
  **/
+@Slf4j
 @Service
 public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
@@ -78,6 +80,37 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.priority}")
     private int priority;
 
+    private int flag = 0;
+    private int count = 0;
+
+    /**
+     * 定时关机，然后服务器上任务定时开启
+     *
+     * @return
+     */
+/*    @Scheduled(cron = "0 0 0/4 * * ?")
+    public void res() {
+        flag = 1;
+        log.info("=====定时初始化");
+        System.gc();
+        startUp();
+        count = 0;
+    }*/
+    @Scheduled(cron = "0 0/3 * * * ?")
+    public void res1() {
+        log.warn("-----读取失败设备数量" + count);
+        if (count < 200) {
+            return;
+        }
+        log.warn("-----开始重新初始化：" + count);
+        flag = 1;
+        System.gc();
+        startUp();
+        flag = 0;
+        count = 0;
+    }
+
+
     @PostConstruct
     public void startUp() {
         String[] portList = port.split(",");
@@ -88,10 +121,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     }
 
     public void init(String ip, String devicePort) {
-        CommonTask.flag = 1;
         try {
             //创建网络对象
-
             IpNetwork network = new IpNetworkBuilder()
                     .withLocalBindAddress(ip)
                     .withSubnet(subnetAddress, networkPrefixLength)
@@ -107,12 +138,13 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         } catch (Exception e) {
             e.printStackTrace();
         }
-
-        CommonTask.flag = 0;
     }
 
     @Override
     public boolean processData() {
+        if (flag == 1) {
+            return false;
+        }
         if (!addressMap.isEmpty()) {
             for (String deviceId : addressMap.keySet()) {
                 try {
@@ -125,6 +157,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                         executor.execute(new Runnable() {
                             @Override
                             public void run() {
+                                if (flag == 1) {
+                                    return;
+                                }
                                 try {
                                     RequestUtils.readOidPresentValues(localDevice, remoteDevice, objectIdentifiers, new ReadListener() {
                                         @Override
@@ -148,6 +183,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                         }
                                     });
                                 } catch (Exception e) {
+                                    count++;
                                     logger.info("读取{}设备失败", deviceId);
                                 }
                             }
