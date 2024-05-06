@@ -25,7 +25,7 @@ server:
 
 #广场ID及GatewayId
 epc:
-  gatewayId: BAsss
+  gatewayId: BA
   gcId: 3506811020
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
