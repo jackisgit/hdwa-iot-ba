@@ -55,6 +55,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.port}")
     private String port;
 
+    @Value("${errorCount}")
+    private Integer errorCount;
+
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
     private Map<String, Map<String, List<ObjectIdentifier>>> addressMapDevice = new HashMap<>();
@@ -99,11 +102,23 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Scheduled(cron = "0 0/3 * * * ?")
     public void res1() {
         log.warn("-----读取失败设备数量" + count);
-        if (count < 200) {
+        if (count < errorCount) {
             return;
         }
         log.warn("-----开始重新初始化：" + count);
         flag = 1;
+        registerDevice.forEach((k, v) -> {
+            v.terminate();
+        });
+        try {
+            Thread.sleep(1000 * 60);
+        } catch (Exception e) {
+            logger.error("休眠出现异常", e);
+        }
+        addressMapDevice.clear();
+        addressMap.clear();
+        registerDevice.clear();
+        deviceMap.clear();
         System.gc();
         startUp();
         flag = 0;

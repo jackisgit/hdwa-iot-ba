@@ -29,3 +29,6 @@ bacnet:
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
   priority: 8
+
+#累积读取不到设备数量阈值
+errorCount: 10
