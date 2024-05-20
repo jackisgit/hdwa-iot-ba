@@ -77,6 +77,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.priority}")
     private int priority;
 
+    @Value("${equipmentFiltration: }")
+    private String equipmentFiltration;
+
 
     @PostConstruct
     public void init() {
@@ -103,6 +106,11 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     public boolean processData() {
         if (!addressMap.isEmpty()) {
             for (String deviceId : addressMap.keySet()) {
+                //过滤一直连接不上的设备，提升读取速度
+                if (equipmentFiltration.contains(deviceId)) {
+                    logger.warn("设备【{}】一直连接不上，过滤掉", deviceId);
+                    continue;
+                }
                 RemoteDevice remoteDevice = null;
                 List<ObjectIdentifier> objectIdentifiers = null;
                 try {
@@ -196,7 +204,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             Integer sn = Integer.valueOf(key[2]);
             ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
             RemoteDevice rd = deviceMap.get(deviceId);
-            if (value.indexOf(".") != -1) {
+            if (value.contains(".")) {
                 value = value.substring(0, value.indexOf("."));
             }
             Encodable encodable = controlDataByType(dataType, Integer.valueOf(value));
