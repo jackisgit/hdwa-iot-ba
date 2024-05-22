@@ -14,9 +14,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
 import java.util.HashSet;
@@ -52,6 +54,17 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     private AutoReconnectController autos = null;
 
+    /**
+     * 需要转换的点
+     */
+    @Value("${specialPoint: }")
+    private String specialPoint;
+
+    /**
+     * 转换值
+     */
+    @Value("${specialPointValue:1}")
+    private String specialPointValue;
 
     @PostConstruct
     public Server init() {
@@ -102,6 +115,11 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 break;
             }
             logger.info("===================" + item.getId() + "+++++++++++++++++++" + value);
+            //需要转换为1
+            if (value == null && specialPoint.contains(item.getId())) {
+                value = specialPointValue;
+                logger.info("=特殊转换后的点位=" + item.getId() + "+++++++++++++++++++" + value);
+            }
             if (StringUtils.isEmpty(value)) {
                 logger.error("===================" + item.getId() + "+++++++++++++++++++点位数据采集为空");
                 continue;
@@ -158,7 +176,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws JIException, AddFailedException {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         commonDevice.feedback(message);
         String outParamId = deviceMessage.getOutParamId();
@@ -173,7 +191,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     }
 
     @Override
-    public boolean processData(String... obj) throws Exception {
+    public boolean processData(String... obj) {
         return false;
     }
 
@@ -207,9 +225,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             case JIVariant.VT_BSTR:
                 return jiVariant.getObjectAsString2();
             case JIVariant.VT_UI4:
-                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
             case JIVariant.VT_UI2:
-                return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
             case JIVariant.VT_UI1:
                 return new DecimalFormat("0.00").format(jiVariant.getObjectAsUnsigned().getValue());
             default:
@@ -251,10 +267,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @Description 记载子系统地址到addressList
      */
     private Map<String, Item> loadAddressList() {
-        Set<String> addressList = new HashSet<>();
-        for (String outParamId : deviceParamListMap.keySet()) {
-            addressList.add(outParamId);
-        }
+        Set<String> addressList = new HashSet<>(deviceParamListMap.keySet());
         return initItem(addressList);
     }
 
@@ -269,8 +282,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         if (this.autos != null) {
             this.autos.disconnect();
         }
-        if (this.server != null) {
-            this.server.disconnect();
+        if (server != null) {
+            server.disconnect();
         }
         if (this.group != null) {
             try {
@@ -284,7 +297,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             this.itemMap = null;
         }
         this.autos = null;
-        this.server = null;
+        server = null;
         this.group = null;
     }
 }
