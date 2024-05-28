@@ -28,6 +28,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
 import javax.annotation.PostConstruct;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -304,9 +305,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      * @return
      */
     private String valueHandle(String value, String outParam) {
-        if (value.equals("inactive")) {
+        if ("inactive".equals(value)) {
             value = "0";
-        } else if (value.equals("active")) {
+        } else if ("active".equals(value)) {
             value = "1";
         }
         if (value.contains("error")) {
@@ -314,10 +315,10 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             logger.info("{}读取到错误点位,转换为0", outParam);
         }
         value = value.contains("error") ? "0" : value;
-        if (value.indexOf(".") != -1) {
-            int decimalIndex = value.indexOf(".");
-            int endIndex = Math.min(decimalIndex + 3, value.length());
-            return value.substring(0, endIndex);
+        //保留两位小数
+        if (value.contains(".")) {
+            DecimalFormat decimalFormat = new DecimalFormat("#.##");
+            return decimalFormat.format(Double.parseDouble(value));
         }
         return value;
     }
