@@ -32,3 +32,5 @@ bacnet:
 
 #累积读取不到设备数量阈值
 errorCount: 10
+#休眠时间
+threadTime: 100

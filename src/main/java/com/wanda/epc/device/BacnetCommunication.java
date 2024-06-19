@@ -58,6 +58,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${errorCount}")
     private Integer errorCount;
 
+    @Value("${threadTime}")
+    private Integer threadTime;
+
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
     private Map<String, Map<String, List<ObjectIdentifier>>> addressMapDevice = new HashMap<>();
@@ -193,6 +196,9 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                                     }
                                                 }
                                                 return false;
+                                            }else {
+                                                String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                                logger.info("值为null：-----端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value);
                                             }
                                             return false;
                                         }
@@ -286,6 +292,11 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      */
     private void loadAddressList() {
         for (String outParamId : deviceParamListMap.keySet()) {
+            try {
+                Thread.sleep(threadTime);
+            } catch (Exception e) {
+                logger.error("休眠异常");
+            }
             try {
                 String[] key = outParamId.split("\\.");
                 if (key.length == 3) {
