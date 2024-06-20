@@ -292,6 +292,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                 return new ObjectIdentifier(ObjectType.multiStateOutput, sn);
             case "MultiStateValue":
                 return new ObjectIdentifier(ObjectType.multiStateValue, sn);
+            case "Device":
+                return new ObjectIdentifier(ObjectType.device, sn);
             default:
                 return null;
         }
