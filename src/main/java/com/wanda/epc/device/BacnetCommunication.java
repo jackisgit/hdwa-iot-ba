@@ -89,19 +89,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     private int flag = 0;
     private int count = 0;
 
-    /**
-     * 定时关机，然后服务器上任务定时开启
-     *
-     * @return
-     */
-/*    @Scheduled(cron = "0 0 0/4 * * ?")
-    public void res() {
-        flag = 1;
-        log.info("=====定时初始化");
-        System.gc();
-        startUp();
-        count = 0;
-    }*/
     @Scheduled(cron = "0 0/3 * * * ?")
     public void res1() {
         log.warn("-----读取失败设备数量" + count);
@@ -196,7 +183,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                                                     }
                                                 }
                                                 return false;
-                                            }else {
+                                            } else {
                                                 String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
                                                 logger.info("值为null：-----端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value);
                                             }
