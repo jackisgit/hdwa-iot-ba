@@ -25,12 +25,10 @@ epc:
 beanName: bacnetCommunication
 bacnet:
   ip: 192.168.1.129
-  port: 47808,47813,47814,47811,47818,47816,47817,47815,47822,47812,47820
+  port: 47808,47813,47814,47811,47818,47816,47817,47815,47812,47820
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
   priority: 8
 
 #累积读取不到设备数量阈值
 errorCount: 10
-#休眠时间
-threadTime: 100

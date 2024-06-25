@@ -280,11 +280,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     private void loadAddressList() {
         for (String outParamId : deviceParamListMap.keySet()) {
             try {
-                Thread.sleep(threadTime);
-            } catch (Exception e) {
-                logger.error("休眠异常");
-            }
-            try {
                 String[] key = outParamId.split("\\.");
                 if (key.length == 3) {
                     String deviceId = key[0];
