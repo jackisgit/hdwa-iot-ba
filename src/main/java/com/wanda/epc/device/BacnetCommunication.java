@@ -135,6 +135,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     .withReuseAddress(true)
                     .build();
             DefaultTransport transport = new DefaultTransport(network);
+            transport.setTimeout(60000);
             LocalDevice device = new LocalDevice(new Random().nextInt(10000), transport);
             device.initialize();
             device.startRemoteDeviceDiscovery();
@@ -279,47 +280,40 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      */
     private void loadAddressList() {
         for (String outParamId : deviceParamListMap.keySet()) {
-            try {
-                Thread.sleep(threadTime);
-            } catch (Exception e) {
-                logger.error("休眠异常");
+            String[] key = outParamId.split("\\.");
+            if (key.length != 3) {
+                logger.error("【{}】点位不符合规范，请检查绑点!", outParamId);
+                continue;
             }
-            try {
-                String[] key = outParamId.split("\\.");
-                if (key.length == 3) {
-                    String deviceId = key[0];
-                    String dataType = key[1];
-                    Integer sn = Integer.valueOf(key[2]);
-                    String[] split = deviceId.split("_");
-                    String port = split[0];
-                    String remoteDeviceId = split[1];
-                    LocalDevice localDevice = registerDevice.get(port);
-                    if (ObjectUtils.isEmpty(deviceMap.get(deviceId))) {
-                        RemoteDevice rd = localDevice.getRemoteDeviceBlocking(Integer.parseInt(remoteDeviceId));
-                        deviceMap.put(deviceId, rd);
-                    }
-                    ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
-                    if (oid != null) {
-                        boolean result = this.addressMap.containsKey(deviceId);
-                        if (result) {
-                            List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
-                            objectIdentifiers.add(oid);
-                            addressMap.put(deviceId, objectIdentifiers);
-                        } else {
-                            List<ObjectIdentifier> objectIdentifiers = new ArrayList<>();
-                            objectIdentifiers.add(oid);
-                            addressMap.put(deviceId, objectIdentifiers);
-                        }
-                    } else {
-                        logger.error("【{}】点位数据类型不符合规范，请检查绑点!", outParamId);
-                    }
-                } else {
-                    logger.error("【{}】点位不符合规范，请检查绑点!", outParamId);
+            String deviceId = key[0];
+            String dataType = key[1];
+            Integer sn = Integer.valueOf(key[2]);
+            String[] split = deviceId.split("_");
+            String port = split[0];
+            String remoteDeviceId = split[1];
+            LocalDevice localDevice = registerDevice.get(port);
+            if (ObjectUtils.isEmpty(deviceMap.get(deviceId))) {
+                try {
+                    RemoteDevice rd = localDevice.getRemoteDeviceBlocking(Integer.parseInt(remoteDeviceId));
+                    deviceMap.put(deviceId, rd);
+                } catch (Exception e) {
+                    logger.error("【{}】查找远程设备失败!", outParamId, e);
                 }
-            } catch (Exception e) {
-                logger.error("【{}】点位错误，请检查绑点!", outParamId, e);
             }
-
+            ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
+            if (oid != null) {
+                boolean result = this.addressMap.containsKey(deviceId);
+                List<ObjectIdentifier> objectIdentifiers;
+                if (result) {
+                    objectIdentifiers = addressMap.get(deviceId);
+                } else {
+                    objectIdentifiers = new ArrayList<>();
+                }
+                objectIdentifiers.add(oid);
+                addressMap.put(deviceId, objectIdentifiers);
+            } else {
+                logger.error("【{}】点位数据类型不符合规范，请检查绑点!", outParamId);
+            }
         }
         logger.info("点位加载完毕");
     }
