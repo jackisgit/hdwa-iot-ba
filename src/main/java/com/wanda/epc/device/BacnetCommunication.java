@@ -135,7 +135,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     .withReuseAddress(true)
                     .build();
             DefaultTransport transport = new DefaultTransport(network);
-            transport.setTimeout(60000);
+            //设置超时时间
+            transport.setTimeout(10000);
             LocalDevice device = new LocalDevice(new Random().nextInt(10000), transport);
             device.initialize();
             device.startRemoteDeviceDiscovery();
