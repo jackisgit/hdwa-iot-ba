@@ -362,12 +362,12 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      * @return
      */
     private String valueHandle(String value) {
-        if (value.equals("inactive")) {
+        if ("inactive".equals(value)) {
             value = "0";
-        } else if (value.equals("active")) {
+        } else if ("active".equals(value)) {
             value = "1";
         }
-        if (value.indexOf(".") != -1) {
+        if (value.contains(".")) {
             int decimalIndex = value.indexOf(".");
             int endIndex = Math.min(decimalIndex + 3, value.length());
             return value.substring(0, endIndex);
