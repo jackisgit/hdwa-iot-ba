@@ -7,18 +7,10 @@ import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedDataItem;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedSubscription;
 import org.eclipse.milo.opcua.stack.core.BuiltinDataType;
-import org.eclipse.milo.opcua.stack.core.Identifiers;
 import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
 import org.eclipse.milo.opcua.stack.core.types.builtin.*;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte;
-import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort;
-import org.eclipse.milo.opcua.stack.core.types.enumerated.BrowseDirection;
-import org.eclipse.milo.opcua.stack.core.types.enumerated.BrowseResultMask;
-import org.eclipse.milo.opcua.stack.core.types.enumerated.NodeClass;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
-import org.eclipse.milo.opcua.stack.core.types.structured.BrowseDescription;
-import org.eclipse.milo.opcua.stack.core.types.structured.BrowseResult;
-import org.eclipse.milo.opcua.stack.core.types.structured.ReferenceDescription;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,15 +18,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
-import static cn.hutool.core.collection.CollUtil.toList;
 import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint;
 
 /**
@@ -123,16 +114,16 @@ public class OpcUaCommunication extends BaseDevice {
      */
     private void loadAddressList() {
         NodeId nodeId = null;
-        for (String identifier :deviceParamListMap.keySet()){
+        for (String identifier : deviceParamListMap.keySet()) {
             try {
-                if (dataType == 1){
+                if (dataType == 1) {
                     nodeId = new NodeId(namespaceIndex, Integer.valueOf(identifier));
-                }else {
+                } else {
                     nodeId = new NodeId(namespaceIndex, identifier);
                 }
                 nodeIdParam.put(identifier, nodeId);
                 nodeIdList.add(nodeId);
-            }catch (Exception e){
+            } catch (Exception e) {
                 logger.info("【{}】点位加载异常", identifier);
             }
         }
@@ -144,14 +135,14 @@ public class OpcUaCommunication extends BaseDevice {
      * @return
      */
     @Override
-    public boolean processData(){
+    public boolean processData() {
         for (String identifier : nodeIdParam.keySet()) {
             try {
                 //读取节点数据
                 NodeId nodeId = nodeIdParam.get(identifier);
                 DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
                 String valueResult = String.valueOf(value.getValue().getValue());
-                logger.info("同步采集 ===================" + identifier + ": " + String.valueOf(value.getValue().getValue()) + "===================");
+                logger.info("同步采集 ===================" + identifier + ": " + value.getValue().getValue() + "===================");
                 List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
                 if (!CollectionUtils.isEmpty(deviceParamListMap)) {
                     for (DeviceMessage deviceMessage : deviceMessagesList) {
@@ -171,7 +162,7 @@ public class OpcUaCommunication extends BaseDevice {
      * 订阅监听
      * @return
      */
-    public void subscribeListener(OpcUaClient opcClient, Map<String, NodeId> nodeIdParam, List<NodeId> nodeIdList){
+    public void subscribeListener(OpcUaClient opcClient, Map<String, NodeId> nodeIdParam, List<NodeId> nodeIdList) {
         try {
             //创建订阅
             ManagedSubscription subscription = ManagedSubscription.create(opcClient);
@@ -184,7 +175,7 @@ public class OpcUaCommunication extends BaseDevice {
                     String identifier = managedDataItem.getNodeId().getIdentifier().toString();
                     String value = t.getValue().getValue().toString();
                     if (value.contains(".")) {
-                        value =  new DecimalFormat("0.##").format(Double.parseDouble(value));
+                        value = new DecimalFormat("0.##").format(Double.parseDouble(value));
                     }
                     logger.info("===================" + identifier + ": " + value + "===================");
                     List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
@@ -211,10 +202,15 @@ public class OpcUaCommunication extends BaseDevice {
     }
 
 
-
     @Async
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
+        try {
+            logger.info("间隔800毫秒");
+            Thread.sleep(800);
+        } catch (Exception e) {
+            logger.error("线程休眠异常", e);
+        }
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         if (deviceMessage != null) {
@@ -240,14 +236,14 @@ public class OpcUaCommunication extends BaseDevice {
      * 控制结束后读取点位
      * @return
      */
-    public boolean process(String identifier){
+    public boolean process(String identifier) {
         NodeId nodeId = new NodeId(namespaceIndex, identifier);
         String valueResult;
         //读取节点数据
         try {
             DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
             valueResult = String.valueOf(value.getValue().getValue());
-            logger.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + String.valueOf(value.getValue().getValue()) + "%%%%%%%%%%%%%%%%%%");
+            logger.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + value.getValue().getValue() + "%%%%%%%%%%%%%%%%%%");
             List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
             if (!CollectionUtils.isEmpty(deviceParamListMap)) {
                 for (DeviceMessage deviceMessage : deviceMessagesList) {
