@@ -205,18 +205,11 @@ public class OpcUaCommunication extends BaseDevice {
     @Async
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
-        try {
-            logger.info("间隔800毫秒");
-            Thread.sleep(800);
-        } catch (Exception e) {
-            logger.error("线程休眠异常", e);
-        }
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         if (deviceMessage != null) {
             String outParamId = deviceMessage.getOutParamId();
             logger.info("控制指令：===================" + outParamId + "+++++++++++++++++++" + value);
-//            NodeId nodeId = new NodeId(2, outParamId);
             NodeId nodeId = nodeIdParam.get(outParamId);
             NodeId serverNode = opcClient.getAddressSpace().getVariableNode(nodeId).getDataType();
             BuiltinDataType type = BuiltinDataType.fromNodeId(serverNode);

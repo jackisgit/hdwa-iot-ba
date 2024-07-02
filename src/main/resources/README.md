@@ -8,3 +8,11 @@
 8、特殊配置说明 ：无 
   
 
+<P>遂宁射洪 定制800毫秒延迟<P>
+<P>OpcUaCommunication ----208 line <P>
+try {
+logger.info("间隔800毫秒");
+Thread.sleep(800);
+} catch (Exception e) {
+logger.error("线程休眠异常", e);
+}
