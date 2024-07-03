@@ -15,7 +15,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -202,9 +201,15 @@ public class OpcUaCommunication extends BaseDevice {
     }
 
 
-    @Async
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
+        try {
+            logger.info(Thread.currentThread().getName() + "：开始休眠800毫秒");
+            Thread.sleep(800);
+            logger.info(Thread.currentThread().getName() + "：休眠结束");
+        } catch (Exception e) {
+            logger.error(Thread.currentThread().getName() + "：线程休眠异常", e);
+        }
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         if (deviceMessage != null) {

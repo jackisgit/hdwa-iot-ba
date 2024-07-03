@@ -8,7 +8,8 @@
 8、特殊配置说明 ：无 
   
 
-<P>遂宁射洪 定制800毫秒延迟<P>
+<P>遂宁射洪 定制800毫秒延迟-不使用多线程<P>
+@Async
 <P>OpcUaCommunication ----208 line <P>
 try {
 logger.info("间隔800毫秒");
