@@ -85,6 +85,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             Thread.sleep(1000);
             group = server.addGroup();
             loadAddressList();
+            //server.removeGroup(group,true);
             logger.info("[OPC采集初始化]:{} 创建Client !", ci.getHost());
             return server;
         } catch (Exception e) {
