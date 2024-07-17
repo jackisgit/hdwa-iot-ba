@@ -2,15 +2,18 @@ package com.wanda.epc.device;
 
 import com.wanda.epc.param.DeviceMessage;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
+import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
 import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
 import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedDataItem;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedSubscription;
+import org.eclipse.milo.opcua.stack.client.DiscoveryClient;
 import org.eclipse.milo.opcua.stack.core.BuiltinDataType;
-import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
+import org.eclipse.milo.opcua.stack.core.UaException;
 import org.eclipse.milo.opcua.stack.core.types.builtin.*;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
+import org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint;
 
@@ -84,27 +88,56 @@ public class OpcUaCommunication extends BaseDevice {
      */
     @PostConstruct
     public OpcUaClient init() {
-        try {
-            identityProvider = new AnonymousProvider();
-//        identityProvider = new UsernameProvider(userName,passWord);
-            opcClient = OpcUaClient.create(endPointUrl,
-                    end ->
-                            end.stream()
-                                    .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
-                                    .findFirst()
-                    , configBuilder ->
-                            configBuilder
-                                    .setApplicationName(LocalizedText.english("OpcUaClient"))
-                                    .setApplicationUri("urn:eclipse:milo:client")
-                                    .setIdentityProvider(identityProvider)
-                                    .setRequestTimeout(uint(5000))
-                                    .build());
-            opcClient.connect().get();
-            loadAddressList();
 
+        try { // 获取服务器端点
+            identityProvider = new AnonymousProvider();
+            List<EndpointDescription> endpoints = DiscoveryClient.getEndpoints(endPointUrl).get();
+
+            // 配置 OPC UA 客户端
+            OpcUaClientConfig config = OpcUaClientConfig.builder()
+                    .setEndpoint(endpoints.get(0))
+                    .setApplicationUri("urn:eclipse:milo:client")
+                    .setApplicationName(LocalizedText.english("OpcUaClient"))
+                    .setRequestTimeout(uint(5000))
+                    .setIdentityProvider(identityProvider)
+                    .build();
+            OpcUaClient client = OpcUaClient.create(config);
+            // 连接服务器
+            client.connect().get();
+            loadAddressList();
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof UaException) {
+                UaException uaException = (UaException) e.getCause();
+                logger.error("UaException: {} - {}", uaException.getStatusCode(), uaException.getMessage());
+            } else {
+                logger.error("Error: ", e);
+            }
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Exception: ", e);
         }
+
+//        try {
+//
+//            identityProvider = new AnonymousProvider();
+////        identityProvider = new UsernameProvider(userName,passWord);
+//            opcClient = OpcUaClient.create(endPointUrl,
+//                    end ->
+//                            end.stream()
+//                                    .filter(e -> e.getSecurityPolicyUri().equals(SecurityPolicy.None.getUri()))
+//                                    .findFirst()
+//                    , configBuilder ->
+//                            configBuilder
+//                                    .setApplicationName(LocalizedText.english("OpcUaClient"))
+//                                    .setApplicationUri("urn:eclipse:milo:client")
+//                                    .setIdentityProvider(identityProvider)
+//                                    .setRequestTimeout(uint(5000))
+//                                    .build());
+//            opcClient.connect().get();
+//            loadAddressList();
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
         return null;
     }
 
@@ -113,18 +146,18 @@ public class OpcUaCommunication extends BaseDevice {
      * @return
      */
     private void loadAddressList() {
-        NodeId nodeId = null;
+        NodeId nodeId;
         for (String identifier : deviceParamListMap.keySet()) {
             try {
                 if (dataType == 1) {
-                    nodeId = new NodeId(namespaceIndex, Integer.valueOf(identifier));
+                    nodeId = new NodeId(namespaceIndex, Integer.parseInt(identifier));
                 } else {
                     nodeId = new NodeId(namespaceIndex, identifier);
                 }
                 nodeIdParam.put(identifier, nodeId);
                 nodeIdList.add(nodeId);
             } catch (Exception e) {
-                logger.info("【{}】点位加载异常", identifier);
+                logger.error("【{}】点位加载异常", identifier);
             }
         }
         processData();
