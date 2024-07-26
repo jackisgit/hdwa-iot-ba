@@ -2,7 +2,7 @@ mqtt:
   hostUrl: tcp://10.15.22.243:1883
   username: admin
   password: wanda@1234
-  client-id: IOT-EPC-Pj3101131110-kt
+  client-id: IOT-EPC-Pj3101131110-KT
   cleanSession: true
   reconnect: true
   keepAlive: 100
@@ -29,11 +29,11 @@ epc:
   subsystem: ktmd/
   threadNum: 10
 opc:
-  host: 172.16.10.192
+  host: 10.15.22.243
   user: Administrator
   password: wanda@1234
   #域 为空即可
   domain: ""
   #注册表id
-  clsid: 75d00bbb-dda5-11d1-b944-9e614d000000
+  clsid: 7BC0CC8E-482C-47CA-ABDC-0FE7F9C6E729
   progId: ""

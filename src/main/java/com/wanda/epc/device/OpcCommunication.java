@@ -7,7 +7,6 @@ import com.wanda.epc.util.ConvertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jinterop.dcom.common.JIException;
 import org.jinterop.dcom.common.JISystem;
-import org.jinterop.dcom.core.JISession;
 import org.jinterop.dcom.core.JIVariant;
 import org.openscada.opc.dcom.list.ClassDetails;
 import org.openscada.opc.lib.common.ConnectionInformation;
@@ -85,7 +84,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             Thread.sleep(1000);
             group = server.addGroup();
             loadAddressList();
-            //server.removeGroup(group,true);
             logger.info("[OPC采集初始化]:{} 创建Client !", ci.getHost());
             return server;
         } catch (Exception e) {
@@ -115,38 +113,43 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public boolean processData() throws Exception {
+        //加入采集点
         if (this.items == null || this.items.length == 0) {
             initItem();
-            if (addressList.size() <= 0) {
+            //移除组
+            server.removeGroup(group, true);
+            if (addressList.size() == 0) {
                 logger.info("========================采集测点在OPCServer全部没有=========================");
             }
-        }
-        Map<Item, ItemState> read = this.group.read(true, items);
-        for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
-            Item item = entry.getKey();
-            JIVariant jiVariant = entry.getValue().getValue();
-            String value = readItem(jiVariant);
-            logger.info("==================={}+++++++++++++++++++{}+++++++++++++++++点位类型{}",item.getId(),value,jiVariant.getType());
-            if (StringUtils.isEmpty(value)){
-                logger.info("==================="+item.getId()+"+++++++++++++++++++点位数据采集为空");
-                continue;
-            }
-            List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
-            if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                for (DeviceMessage deviceMessage : deviceMessagesList){
-                    deviceMessage.setValue(value);
-                    sendMessage(deviceMessage);
+            return false;
+        } else {
+            Map<Item, ItemState> read = this.group.read(true, items);
+            for (Map.Entry<Item, ItemState> entry : read.entrySet()) {
+                Item item = entry.getKey();
+                JIVariant jiVariant = entry.getValue().getValue();
+                String value = readItem(jiVariant);
+                logger.info("==================={}+++++++++++++++++++{}+++++++++++++++++点位类型{}", item.getId(), value, jiVariant.getType());
+                if (StringUtils.isEmpty(value)) {
+                    logger.info("===================" + item.getId() + "+++++++++++++++++++点位数据采集为空");
+                    continue;
+                }
+                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(item.getId());
+                if (!CollectionUtils.isEmpty(deviceMessagesList)) {
+                    for (DeviceMessage deviceMessage : deviceMessagesList) {
+                        deviceMessage.setValue(value);
+                        sendMessage(deviceMessage);
+                    }
                 }
             }
+            return true;
         }
-        return true;
     }
 
-    public void manualAutoSetStatus(){
+    public void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
         logger.info("全量同步{}个设备手自动状态", keys.size());
-        if (!CollectionUtils.isEmpty(keys)){
-            for (String key:keys){
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key : keys) {
                 String manualAutoSetValue = String.valueOf(redisUtil.get(key));
                 String[] split = key.split("-");
                 DeviceMessage deviceMessage = new DeviceMessage();
@@ -163,7 +166,11 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * 发送心跳
      */
     public void sendHeartbeat() {
-        Item item  = items[0];
+        if (items == null || items.length == 0) {
+            logger.error("items没有数据，无法测试连接");
+            return;
+        }
+        Item item = items[0];
         try {
             readItem(item);
         } catch (Exception e) {
@@ -174,7 +181,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public void sendMessage(DeviceMessage dm) {
-        if (dm != null){
+        if (dm != null) {
             commonDevice.sendMessage(dm);
         }
     }
@@ -182,7 +189,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     @Async
-    public void dispatchCommand(String meter, Integer funcid, String value, String message)  throws JIException, AddFailedException {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws JIException, AddFailedException {
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
@@ -190,9 +197,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         JIVariant jiVariant = new JIVariant(value);
         try {
             Integer write = item.write(jiVariant);
-            logger.info("控制指令==================="+item.getId()+"===================控制值："+value+"===================控制结果："+write);
-        }catch (Exception e){
-            logger.info("控制失败+++++++++++++++++"+item.getId()+"++++++++++控制值："+value);
+            logger.info("控制指令===================" + item.getId() + "===================控制值：" + value + "===================控制结果：" + write);
+        } catch (Exception e) {
+            logger.info("控制失败+++++++++++++++++" + item.getId() + "++++++++++控制值：" + value);
         }
     }
 
@@ -207,7 +214,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @return
      * @throws JIException
      */
-    public  String readItem(Item item) throws JIException {
+    public String readItem(Item item) throws JIException {
         JIVariant jiVariant = item.read(false).getValue();
         switch (jiVariant.getType()) {
             case JIVariant.VT_I2:
@@ -287,7 +294,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @throws AddFailedException
      * @Description String数组转换成Item数组
      */
-    public Item[] addItemsByGroup(String[] itemIds) throws  JIException, AddFailedException {
+    public Item[] addItemsByGroup(String[] itemIds) throws Exception {
         Map<String, Item> itemMap = this.group.addItems(itemIds);
         int arrLength = itemMap.size();
         Item[] items = new Item[arrLength];
@@ -303,13 +310,13 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         return items;
     }
 
-    private boolean initItem(){
-        if (addressList!=null && addressList.size()>0){
+    private boolean initItem() {
+        if (addressList != null && addressList.size() > 0) {
             String[] itemArr = new String[addressList.size()];
             addressList.toArray(itemArr);
-            try{
+            try {
                 items = addItemsByGroup(itemArr);
-            }catch (Exception e){
+            } catch (Exception e) {
                 if (e instanceof AddFailedException) {
                     AddFailedException exception = (AddFailedException) e;
                     Map<String, Integer> errors = exception.getErrors();
@@ -319,7 +326,10 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                     logger.info("================================OpcServer无以上测点================================");
                     addressList.removeAll(set);
                     return true;
+                } else {
+                    logger.error("点位初始化出现其它异常", e);
                 }
+                return false;
             }
         }
         return true;
@@ -328,10 +338,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     /**
      * @Description 记载子系统地址到addressList
      */
-    private void loadAddressList(){
-        for (String outParamId :deviceParamListMap.keySet()){
-            addressList.add(outParamId);
-        }
+    private void loadAddressList() {
+        addressList.addAll(deviceParamListMap.keySet());
     }
 
     @Override
@@ -344,8 +352,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         if (this.autos != null) {
             this.autos.disconnect();
         }
-        if (this.server != null) {
-            this.server.disconnect();
+        if (server != null) {
+            server.disconnect();
         }
         if (this.group != null) {
             try {
@@ -354,12 +362,12 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)){
+        if (!CollectionUtils.isEmpty(this.addressList)) {
             this.addressList.clear();
             this.items = null;
         }
         this.autos = null;
-        this.server = null;
+        server = null;
         this.group = null;
     }
 }
