@@ -20,9 +20,15 @@ public class CommonTask {
     private BacnetCommunication device;
 
     @Scheduled(cron = "0/20 * * * * ?")
+
     public boolean process() throws Exception {
         device.processData();
         return true;
+    }
+
+    @Scheduled(cron = "0 0/3 * * * ?")
+    public void syncManualAutoSetStatus() {
+        device.manualAutoSetStatus();
     }
 
 }

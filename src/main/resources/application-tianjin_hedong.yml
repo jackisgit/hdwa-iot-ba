@@ -29,3 +29,6 @@ bacnet:
   subnetAddress: 255.255.255.0
   networkPrefixLength: 24
   priority: 8
+
+#  过滤一直连不上的设备，提升读取速度
+equipmentFiltration: 70027,7012,70024,70023,70026,70025,70022,70021,10000
