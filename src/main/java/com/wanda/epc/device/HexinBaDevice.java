@@ -13,8 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+
 import javax.annotation.PostConstruct;
-import javax.swing.text.html.ObjectView;
 import java.util.*;
 
 /**
@@ -50,17 +51,37 @@ public class HexinBaDevice extends BaseDevice {
         }
     }
 
+    /**
+     * @description: 手动自动状态同步
+     */
+    public void manualAutoSetStatus() {
+        Set<String> keys = redisUtil.scan("manualAutoSet*");
+        logger.info("全量同步{}个设备手自动状态", keys.size());
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key : keys) {
+                String manualAutoSetValue = String.valueOf(redisUtil.get(key));
+                String[] split = key.split("-");
+                DeviceMessage deviceMessage = new DeviceMessage();
+                deviceMessage.setValue(manualAutoSetValue);
+                deviceMessage.setEqId(split[0]);
+                deviceMessage.setParamId(Integer.valueOf(split[1]));
+                deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
+                commonDevice.sendAllMessage(deviceMessage);
+            }
+        }
+    }
+
     @Override
-    public boolean processData(){
+    public boolean processData() {
         String accessToken = getAccessToken();
         getRealTimeData(accessToken);
         return true;
     }
 
     public String getAccessToken() {
-        String result = HttpClientUtil.getHttp(getTokenUrl + "?appId="+appId+"&grant_type=authorization", null);
+        String result = HttpClientUtil.getHttp(getTokenUrl + "?appId=" + appId + "&grant_type=authorization", null);
         String accessToken = (String) JSONPath.eval(result, "$.access_token");
-        logger.info("获取token值"+accessToken);
+        logger.info("获取token值" + accessToken);
         return accessToken;
     }
 
@@ -72,12 +93,12 @@ public class HexinBaDevice extends BaseDevice {
      */
     public void getRealTimeData(String accessToken) {
         try {
-            HashMap<String, String> header = new HashMap<>();
-            header.put("Token",accessToken);
-            header.put("appId",appId);
-            header.put("Content-Type","application/json");
-            HashMap<String, Set<String>> param = new HashMap<>();
-            param.put("codes",address);
+            HashMap<String, String> header = new HashMap<>(16);
+            header.put("Token", accessToken);
+            header.put("appId", appId);
+            header.put("Content-Type", "application/json");
+            HashMap<String, Set<String>> param = new HashMap<>(16);
+            param.put("codes", address);
             ObjectMapper objectMapper = new ObjectMapper();
             String json = objectMapper.writeValueAsString(param);
             String result = HttpClientUtil.postJson(getDataUrl, null, header, json);
@@ -90,12 +111,12 @@ public class HexinBaDevice extends BaseDevice {
                         deviceMessage.setValue(String.valueOf(data.getString("value")));
                         deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(deviceMessage);
-                        logger.info("采集到: 设备ID{}, 点位【{}】, 点位的值【{}】", deviceMessage.getEqId()+"-"+deviceMessage.getParamId() ,data.getString("pointId"), data.getString("value"));
+                        logger.info("采集到: 设备ID{}, 点位【{}】, 点位的值【{}】", deviceMessage.getEqId() + "-" + deviceMessage.getParamId(), data.getString("pointId"), data.getString("value"));
                     }
                 });
             }
-        }catch (Exception e){
-            e.getMessage();
+        } catch (Exception e) {
+            logger.error("获取实时数据异常", e);
         }
     }
 
@@ -110,27 +131,27 @@ public class HexinBaDevice extends BaseDevice {
     public void writeData(String accessToken, String outParamId, Object value) {
         try {
             HashMap<String, String> header = new HashMap<>();
-            header.put("Token",accessToken);
-            header.put("appId",appId);
-            header.put("Content-Type","application/json");
+            header.put("Token", accessToken);
+            header.put("appId", appId);
+            header.put("Content-Type", "application/json");
             HashMap<String, List<Map<String, Object>>> param = new HashMap<>();
             List<Map<String, Object>> listMap = new ArrayList<>();
             HashMap<String, Object> paramPoint = new HashMap<>();
-            paramPoint.put("pointId" ,outParamId);
-            paramPoint.put("value" ,value);
+            paramPoint.put("pointId", outParamId);
+            paramPoint.put("value", value);
             listMap.add(paramPoint);
-            param.put("aryPoints" ,listMap);
+            param.put("aryPoints", listMap);
             ObjectMapper objectMapper = new ObjectMapper();
             String json = objectMapper.writeValueAsString(param);
             String result = HttpClientUtil.postJson(writeDataUrl, null, header, json);
             String code = (String) JSONPath.eval(result, "$.code");
-            if (code.equals("200")){
-                logger.info("控制指令==================="+outParamId+"===================控制值："+value+"===================控制结果：成功");
-            }else {
-                logger.info("控制指令==================="+outParamId+"===================控制值："+value+"===================控制结果：失败");
+            if ("200".equals(code)) {
+                logger.info("控制指令===================" + outParamId + "===================控制值：" + value + "===================控制结果：成功");
+            } else {
+                logger.info("控制指令===================" + outParamId + "===================控制值：" + value + "===================控制结果：失败");
             }
-        }catch (Exception e){
-            e.getMessage();
+        } catch (Exception e) {
+            logger.error("控制指令异常", e);
         }
     }
 
@@ -139,9 +160,7 @@ public class HexinBaDevice extends BaseDevice {
      */
     @PostConstruct
     private void loadAddressList() {
-        for (String outParamId : deviceParamListMap.keySet()) {
-            address.add(outParamId);
-        }
+        address.addAll(deviceParamListMap.keySet());
     }
 
 
@@ -165,17 +184,17 @@ public class HexinBaDevice extends BaseDevice {
      * @param value
      * @return
      */
-   private  Object  zeroSuppression(String value){
-       Integer intValue ;
-        if (value.indexOf(".")!=-1){
+    private Object zeroSuppression(String value) {
+        int intValue;
+        if (value.contains(".")) {
             String[] split = value.split("\\.");
-            if (split[1].equals("0") || split[1].equals("00")){
+            if ("0".equals(split[1]) || "00".equals(split[1])) {
                 value = value.substring(0, value.indexOf("."));
-                intValue = Integer.valueOf(value);
+                intValue = Integer.parseInt(value);
                 return intValue;
             }
         }
         return value;
-   }
+    }
 
 }

@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_ba_http</artifactId>
-    <version>1.0.1-R20231101</version>
+    <version>1.0.1-R20240812</version>
 
     <dependencies>
         <dependency>

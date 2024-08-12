@@ -24,4 +24,11 @@ public class CommonTask {
         return device.processData();
     }
 
+
+    @Scheduled(cron = "0 */3 * * * ?")
+    public void processManualAutoSet() {
+        device.manualAutoSetStatus();
+    }
+
+
 }
