@@ -141,7 +141,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     public void sendHeartbeat() {
         logger.info("开始心跳检测");
-        Item item  = items[0];
+        Item item = items[0];
         try {
             readItem(item);
         } catch (Exception e) {
@@ -176,7 +176,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             logger.error("点位{}为空，请排查点位是否存在", outParamId);
             return;
         }
-        repeatedlyDispatchCommand(item, valueFlag, value, 1);
+        dispatchCommandWithRetry(item, valueFlag, value);
     }
 
     /**
@@ -200,13 +200,67 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             logger.error("opc服务器断线,等待重连", e);
             return;
         }
-        logger.info("控制指令执行完毕，点位{}，结果{}，期望{}，控制后值{}", item.getId(), write, valueFlag, itemNew);
+        logger.info("控制指令执行完毕，点位{}，结果{}，期望{}-{}，控制后值{}", item.getId(), write, valueFlag, formatValueFlag(valueFlag), itemNew);
         //查询控制之后的值
         //如果控制结果不为0或者控制后的值与期望不同（证明没有控制成功），重试
-        if (write != 0 || !valueFlag.equals(itemNew) && retryCount < 10) {
+        if (write != 0 || !formatValueFlag(valueFlag).equals(itemNew) && retryCount < 10) {
             retryCount++;
             Thread.sleep(3000);
             repeatedlyDispatchCommand(item, valueFlag, value, retryCount);
+        }
+    }
+
+
+    /**
+     * 使用循环而非递归发送控制指令
+     *
+     * @param item
+     * @param valueFlag
+     * @param value
+     * @throws InterruptedException
+     */
+    private void dispatchCommandWithRetry(Item item, String valueFlag, String value) throws InterruptedException {
+        int maxRetries = 10;
+        int retryCount = 0;
+        while (retryCount < maxRetries) {
+            try {
+                logger.warn("下发控制指令[尝试次数: {}/{}], 点位: {}, 值: {}",
+                        retryCount + 1, maxRetries, item.getId(), value);
+                JIVariant jiVariant = new JIVariant(value);
+                Integer writeResult = item.write(jiVariant);
+                // 等待一段时间让OPC服务器有时间处理
+                Thread.sleep(3000);
+                // 读取点位的新值
+                String itemNewValue = readItem(item);
+                logger.warn("控制指令执行完毕，点位: {}, 结果: {}, 期望: {}-{}, 控制后值: {}",
+                        item.getId(), writeResult, valueFlag, formatValueFlag(valueFlag), itemNewValue);
+                // 检查是否控制成功
+                if (writeResult == 0 && formatValueFlag(valueFlag).equals(itemNewValue)) {
+                    // 成功，退出循环
+                    break;
+                }
+            } catch (JIException e) {
+                logger.error("OPC服务器断线或处理出错, 等待重连或重试", e);
+            }
+            retryCount++;
+        }
+        if (retryCount == maxRetries) {
+            logger.warn("控制指令执行达到最大重试次数，点位: {}, 期望值: {}", item.getId(), valueFlag);
+        }
+    }
+
+    /**
+     * 格式化控制指令的值
+     *
+     * @param valueFlag
+     * @return
+     */
+    private String formatValueFlag(String valueFlag) {
+        try {
+            DecimalFormat decimalFormat = new DecimalFormat("#.00");
+            return decimalFormat.format(Double.parseDouble(valueFlag));
+        } catch (Exception e) {
+            return valueFlag;
         }
     }
 
@@ -368,7 +422,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 e.printStackTrace();
             }
         }
-        if (!CollectionUtils.isEmpty(this.addressList)){
+        if (!CollectionUtils.isEmpty(this.addressList)) {
             this.addressList.clear();
             this.items = null;
         }
