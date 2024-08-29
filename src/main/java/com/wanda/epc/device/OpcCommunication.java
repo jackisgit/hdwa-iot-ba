@@ -217,9 +217,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @param item
      * @param valueFlag
      * @param value
-     * @throws InterruptedException
      */
-    private void dispatchCommandWithRetry(Item item, String valueFlag, String value) throws InterruptedException {
+    private void dispatchCommandWithRetry(Item item, String valueFlag, String value) {
         int maxRetries = 10;
         int retryCount = 0;
         while (retryCount < maxRetries) {
@@ -239,8 +238,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                     // 成功，退出循环
                     break;
                 }
-            } catch (JIException e) {
-                logger.error("OPC服务器断线或处理出错, 等待重连或重试", e);
+            } catch (Exception e) {
+                logger.error("下发控制指令失败", e);
             }
             retryCount++;
         }
@@ -397,9 +396,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @Description 记载子系统地址到addressList
      */
     private void loadAddressList() {
-        for (String outParamId : deviceParamListMap.keySet()) {
-            addressList.add(outParamId);
-        }
+        addressList.addAll(deviceParamListMap.keySet());
     }
 
     @Override
