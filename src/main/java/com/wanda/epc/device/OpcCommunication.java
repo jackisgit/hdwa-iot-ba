@@ -3,7 +3,6 @@ package com.wanda.epc.device;
 import cn.hutool.json.JSONUtil;
 import com.wanda.epc.config.OpcConfig;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.util.ConvertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jinterop.dcom.common.JIException;
 import org.jinterop.dcom.common.JISystem;
@@ -14,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -50,6 +50,12 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
     @Autowired
     CommonDevice commonDevice;
+
+    @Value("${maxRetries:10}")
+    private Integer maxRetries;
+
+    @Value("${sleep:3000}")
+    private Integer sleep;
 
     private AutoReconnectController autos = null;
 
@@ -118,22 +124,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             }
         }
         return true;
-    }
-
-    public void manualAutoSetStatus() {
-        Set<String> keys = redisUtil.scan("manualAutoSet*");
-        if (!CollectionUtils.isEmpty(keys)) {
-            for (String key : keys) {
-                String manualAutoSetValue = String.valueOf(redisUtil.get(key));
-                String[] split = key.split("-");
-                DeviceMessage deviceMessage = new DeviceMessage();
-                deviceMessage.setValue(manualAutoSetValue);
-                deviceMessage.setEqId(split[0]);
-                deviceMessage.setParamId(Integer.valueOf(split[1]));
-                deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                commonDevice.sendAllMessage(deviceMessage);
-            }
-        }
     }
 
     /**
@@ -219,31 +209,39 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @param value
      */
     private void dispatchCommandWithRetry(Item item, String valueFlag, String value) {
-        int maxRetries = 10;
         int retryCount = 0;
-        while (retryCount < maxRetries) {
+        do {
             try {
                 logger.warn("下发控制指令[尝试次数: {}/{}], 点位: {}, 值: {}",
-                        retryCount + 1, maxRetries, item.getId(), value);
+                        retryCount + 1, maxRetries == 0 ? 1 : maxRetries, item.getId(), value);
+                // 写入点位
                 JIVariant jiVariant = new JIVariant(value);
                 Integer writeResult = item.write(jiVariant);
-                // 等待一段时间让OPC服务器有时间处理
-                Thread.sleep(3000);
-                // 读取点位的新值
-                String itemNewValue = readItem(item);
-                logger.warn("控制指令执行完毕，点位: {}, 结果: {}, 期望: {}-{}, 控制后值: {}",
-                        item.getId(), writeResult, valueFlag, formatValueFlag(valueFlag), itemNewValue);
-                // 检查是否控制成功
-                if (writeResult == 0 && formatValueFlag(valueFlag).equals(itemNewValue)) {
-                    // 成功，退出循环
-                    break;
+
+                //需要重试
+                if (maxRetries > 0) {
+                    // 等待一段时间让OPC服务器有时间处理
+                    Thread.sleep(sleep);
+                    // 读取点位的新值
+                    String itemNewValue = readItem(item);
+                    logger.warn("控制指令执行完毕，点位: {}, 结果: {}, 期望: {}-{}, 控制后值: {}",
+                            item.getId(), writeResult, valueFlag, formatValueFlag(valueFlag), itemNewValue);
+                    // 检查是否控制成功
+                    if (writeResult == 0 && formatValueFlag(valueFlag).equals(itemNewValue)) {
+                        // 成功，退出循环
+                        break;
+                    }
+                } else {
+                    logger.warn("控制指令执行完毕，点位: {}, 结果: {}, 下发值: {}",
+                            item.getId(), writeResult, valueFlag);
                 }
             } catch (Exception e) {
                 logger.error("下发控制指令失败", e);
             }
             retryCount++;
-        }
-        if (retryCount == maxRetries) {
+        } while (retryCount < maxRetries);
+
+        if (maxRetries > 0 && retryCount == maxRetries) {
             logger.warn("控制指令执行达到最大重试次数，点位: {}, 期望值: {}", item.getId(), valueFlag);
         }
     }

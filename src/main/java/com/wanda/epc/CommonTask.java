@@ -25,12 +25,6 @@ public class CommonTask {
         return true;
     }
 
-    @Scheduled(cron = "0 */3 * * * ?")
-    public boolean processManualAutoSet() throws Exception {
-        device.manualAutoSetStatus();
-        return true;
-    }
-
 
     /**
      * 发送心跳并断线重连，单线程操作防止异步多线程造成重复连接问题
