@@ -30,9 +30,6 @@ import org.springframework.util.ObjectUtils;
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
 import java.util.*;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @program: iot_dapc
@@ -59,8 +56,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     private Map<String, RemoteDevice> deviceMap = new HashMap<>();
 
     private LocalDevice device;
-
-    public ThreadPoolExecutor executor = new ThreadPoolExecutor(10, 20, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), new CustomThreadFactory("iot-threadPool"));
 
 
     /***
@@ -125,36 +120,26 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     logger.error("设备【{}】连接异常", deviceId, e);
                 }
                 if (!CollectionUtils.isEmpty(objectIdentifiers) && remoteDevice != null) {
-                    RemoteDevice finalRemoteDevice = remoteDevice;
-                    List<ObjectIdentifier> finalObjectIdentifiers = objectIdentifiers;
-                    executor.execute(() -> {
-                        logger.warn("设备【{}】开始采集", deviceId);
-                        StringBuilder stringBuffer = new StringBuilder();
-                        stringBuffer.append("Active Threads: ").append(executor.getActiveCount()).append("\n");
-                        stringBuffer.append("Queue Size: ").append(executor.getQueue().size()).append("\n");
-                        stringBuffer.append("Completed Tasks: ").append(executor.getCompletedTaskCount());
-                        logger.warn("线程池信息：" + stringBuffer);
-                        try {
-                            RequestUtils.readOidPresentValues(device, finalRemoteDevice, finalObjectIdentifiers, (progress, deviceId1, oid, pid, pin, value) -> {
-                                if (StringUtils.isNotEmpty(String.valueOf(value))) {
-                                    String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                    String handleValue = valueHandle(value.toString(), outParam);
-                                    logger.info("点位=========={} ，采集value========【{}】 ", outParam, handleValue);
-                                    List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
-                                    if (!CollectionUtils.isEmpty(deviceMessagesList)) {
-                                        for (DeviceMessage deviceMessage : deviceMessagesList) {
-                                            deviceMessage.setValue(handleValue);
-                                            sendMessage(deviceMessage);
-                                        }
+                    try {
+                        RequestUtils.readOidPresentValues(device, remoteDevice, objectIdentifiers, (progress, deviceId1, oid, pid, pin, value) -> {
+                            if (StringUtils.isNotEmpty(String.valueOf(value))) {
+                                String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                String handleValue = valueHandle(value.toString(), outParam);
+                                logger.info("点位=========={} ，采集value========【{}】 ", outParam, handleValue);
+                                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
+                                if (!CollectionUtils.isEmpty(deviceMessagesList)) {
+                                    for (DeviceMessage deviceMessage : deviceMessagesList) {
+                                        deviceMessage.setValue(handleValue);
+                                        sendMessage(deviceMessage);
                                     }
-                                    return false;
                                 }
                                 return false;
-                            });
-                        } catch (Exception e) {
-                            logger.error("读取{}设备失败", deviceId, e);
-                        }
-                    });
+                            }
+                            return false;
+                        });
+                    } catch (Exception e) {
+                        logger.error("读取{}设备失败", deviceId, e);
+                    }
                 }
             }
         } else {
