@@ -27,7 +27,7 @@ server:
 epc:
   gatewayId: BA
   gcId: 3705020020
-  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  subsystem: ryxt/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
 opc:
   host: 10.84.32.61
