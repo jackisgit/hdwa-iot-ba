@@ -58,8 +58,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${errorCount}")
     private Integer errorCount;
 
-    @Value("${threadTime}")
-    private Integer threadTime;
 
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
@@ -86,9 +84,13 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.priority}")
     private int priority;
 
+
     private int flag = 0;
     private int count = 0;
 
+    /**
+     * 每3分钟检查一次，如果连续读取不到设备则重新初始化
+     */
     @Scheduled(cron = "0 0/3 * * * ?")
     public void res1() {
         log.warn("-----读取失败设备数量" + count);
@@ -96,10 +98,15 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             return;
         }
         log.warn("-----开始重新初始化：" + count);
+        biz();
+    }
+
+    /**
+     * 重试操作
+     */
+    public void biz() {
         flag = 1;
-        registerDevice.forEach((k, v) -> {
-            v.terminate();
-        });
+        registerDevice.forEach((k, v) -> v.terminate());
         try {
             Thread.sleep(1000 * 60);
         } catch (Exception e) {
@@ -113,6 +120,15 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         startUp();
         flag = 0;
         count = 0;
+    }
+
+    /**
+     * 定时初始化
+     */
+    @Scheduled(cron = "${timingInitCron}")
+    public void timingInit() {
+        logger.warn("定时初始化开始");
+        biz();
     }
 
 
@@ -206,13 +222,11 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         } else {
             logger.info("加载到的点位全部为空");
         }
-
-        manualAutoSetStatus();
         return true;
     }
 
 
-    private void manualAutoSetStatus() {
+    public void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
         logger.info("全量同步{}个设备手自动状态", keys.size());
         if (!CollectionUtils.isEmpty(keys)) {
