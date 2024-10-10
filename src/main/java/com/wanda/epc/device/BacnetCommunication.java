@@ -12,7 +12,6 @@ import com.serotonin.bacnet4j.type.primitive.Enumerated;
 import com.serotonin.bacnet4j.type.primitive.ObjectIdentifier;
 import com.serotonin.bacnet4j.type.primitive.Real;
 import com.serotonin.bacnet4j.type.primitive.UnsignedInteger;
-import com.serotonin.bacnet4j.util.ReadListener;
 import com.serotonin.bacnet4j.util.RequestUtils;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
@@ -24,7 +23,6 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
@@ -55,12 +53,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.port}")
     private String port;
 
-    @Value("${errorCount}")
-    private Integer errorCount;
-
-    @Value("${threadTime}")
-    private Integer threadTime;
-
     private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
 
     private Map<String, Map<String, List<ObjectIdentifier>>> addressMapDevice = new HashMap<>();
@@ -85,36 +77,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
      */
     @Value("${bacnet.priority}")
     private int priority;
-
-    private int flag = 0;
-    private int count = 0;
-
-    @Scheduled(cron = "0 0/3 * * * ?")
-    public void res1() {
-        log.warn("-----读取失败设备数量" + count);
-        if (count < errorCount) {
-            return;
-        }
-        log.warn("-----开始重新初始化：" + count);
-        flag = 1;
-        registerDevice.forEach((k, v) -> {
-            v.terminate();
-        });
-        try {
-            Thread.sleep(1000 * 60);
-        } catch (Exception e) {
-            logger.error("休眠出现异常", e);
-        }
-        addressMapDevice.clear();
-        addressMap.clear();
-        registerDevice.clear();
-        deviceMap.clear();
-        System.gc();
-        startUp();
-        flag = 0;
-        count = 0;
-    }
-
 
     @PostConstruct
     public void startUp() {
@@ -147,9 +109,6 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public boolean processData() {
-        if (flag == 1) {
-            return false;
-        }
         if (!addressMap.isEmpty()) {
             for (String deviceId : addressMap.keySet()) {
                 try {
@@ -159,41 +118,29 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     RemoteDevice remoteDevice = deviceMap.get(deviceId);
                     List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
                     if (!CollectionUtils.isEmpty(objectIdentifiers)) {
-                        executor.execute(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (flag == 1) {
-                                    return;
-                                }
-                                try {
-                                    RequestUtils.readOidPresentValues(localDevice, remoteDevice, objectIdentifiers, new ReadListener() {
-                                        @Override
-                                        public boolean progress(double progress, int deviceId,
-                                                                ObjectIdentifier oid, PropertyIdentifier pid,
-                                                                UnsignedInteger pin, Encodable value) {
-                                            if (StringUtils.isNotEmpty(String.valueOf(value))) {
-                                                String handleValue = valueHandle(value.toString());
-                                                String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                                logger.info("端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value.toString());
-                                                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(port + "_" + outParam);
-                                                if (!CollectionUtils.isEmpty(deviceMessagesList)) {
-                                                    for (DeviceMessage deviceMessage : deviceMessagesList) {
-                                                        deviceMessage.setValue(handleValue);
-                                                        sendMessage(deviceMessage);
-                                                    }
-                                                }
-                                                return false;
-                                            } else {
-                                                String outParam = deviceId + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                                logger.info("值为null：-----端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value);
+                        executor.execute(() -> {
+                            try {
+                                RequestUtils.readOidPresentValues(localDevice, remoteDevice, objectIdentifiers, (progress, deviceId1, oid, pid, pin, value) -> {
+                                    if (StringUtils.isNotEmpty(String.valueOf(value))) {
+                                        String handleValue = valueHandle(value.toString());
+                                        String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                        logger.info("端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value);
+                                        List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(port + "_" + outParam);
+                                        if (!CollectionUtils.isEmpty(deviceMessagesList)) {
+                                            for (DeviceMessage deviceMessage : deviceMessagesList) {
+                                                deviceMessage.setValue(handleValue);
+                                                sendMessage(deviceMessage);
                                             }
-                                            return false;
                                         }
-                                    });
-                                } catch (Exception e) {
-                                    count++;
-                                    logger.info("读取{}设备失败", deviceId);
-                                }
+                                        return false;
+                                    } else {
+                                        String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+                                        logger.info("值为null：-----端口{}====点位====={}，采集value=======【{}】 ", port, outParam, value);
+                                    }
+                                    return false;
+                                });
+                            } catch (Exception e) {
+                                logger.info("读取{}设备失败", deviceId);
                             }
                         });
                     }
@@ -204,13 +151,11 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         } else {
             logger.info("加载到的点位全部为空");
         }
-
-        manualAutoSetStatus();
         return true;
     }
 
 
-    private void manualAutoSetStatus() {
+    public void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
         logger.info("全量同步{}个设备手自动状态", keys.size());
         if (!CollectionUtils.isEmpty(keys)) {

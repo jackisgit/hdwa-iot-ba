@@ -1,10 +1,9 @@
 package com.wanda.epc;
 
 import com.wanda.epc.device.BacnetCommunication;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -16,11 +15,24 @@ import org.springframework.scheduling.annotation.Scheduled;
 @Configuration
 public class CommonTask {
 
+    /**
+     * 是否上传手自动数据
+     */
+    @Value("${upLoadManualAutoSet:true}")
+    private boolean upLoadManualAutoSet;
+
     @Autowired
     private BacnetCommunication device;
 
     @Scheduled(cron = "0/40 * * * * ?")
     public void process() {
         device.processData();
+    }
+
+    @Scheduled(cron = "0 0/3 * * * ?")
+    public void syncManualAutoSetStatus() {
+        if (upLoadManualAutoSet) {
+            device.manualAutoSetStatus();
+        }
     }
 }
