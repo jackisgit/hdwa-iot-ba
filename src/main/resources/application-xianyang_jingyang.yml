@@ -1,0 +1,31 @@
+mqtt:
+  hostUrl: tcp://192.168.2.10:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj6104230010-BACNECT
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  redis:
+    host: 192.168.2.10
+    port: 16379
+    password:
+# 采集器配置
+epc:
+  gatewayId: BA
+  gcId: 6104230010
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 10
+beanName: bacnetCommunication
+bacnet:
+  ip: 192.168.7.100
+  port: 47808
+  subnetAddress: 255.255.255.0
+  networkPrefixLength: 24
+  priority: 16
