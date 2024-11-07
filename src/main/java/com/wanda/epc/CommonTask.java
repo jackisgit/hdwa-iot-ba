@@ -26,7 +26,7 @@ public class CommonTask {
     @Value("${upLoadManualAutoSet:true}")
     private boolean upLoadManualAutoSet;
 
-    @Scheduled(cron = "0/15 * * * * ?")
+    @Scheduled(cron = "${epc.cron:0/15 * * * * ?}")
     public boolean process() throws Exception {
         device.processData();
         return true;
