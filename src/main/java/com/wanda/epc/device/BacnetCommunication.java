@@ -240,15 +240,14 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
                     ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
                     if (oid != null) {
                         boolean result = this.addressMap.containsKey(deviceId);
+                        List<ObjectIdentifier> objectIdentifiers;
                         if (result) {
-                            List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
-                            objectIdentifiers.add(oid);
-                            addressMap.put(deviceId, objectIdentifiers);
+                            objectIdentifiers = addressMap.get(deviceId);
                         } else {
-                            List<ObjectIdentifier> objectIdentifiers = new ArrayList<>();
-                            objectIdentifiers.add(oid);
-                            addressMap.put(deviceId, objectIdentifiers);
+                            objectIdentifiers = new ArrayList<>();
                         }
+                        objectIdentifiers.add(oid);
+                        addressMap.put(deviceId, objectIdentifiers);
                     } else {
                         logger.info("【{}】点位数据类型不符合规范，请检查绑点!", outParamId);
                     }
