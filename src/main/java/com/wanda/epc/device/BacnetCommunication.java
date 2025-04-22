@@ -108,10 +108,14 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
         if (!addressMap.isEmpty()) {
             for (String deviceId : addressMap.keySet()) {
                 //过滤一直连接不上的设备，提升读取速度
-                if (equipmentFiltration.contains(deviceId)) {
-                    logger.warn("设备【{}】一直连接不上，过滤掉", deviceId);
-                    continue;
+                String[] devs = equipmentFiltration.split(",");
+                if (devs.length > 0) {
+                    if (Arrays.asList(devs).contains(deviceId)) {
+                        logger.warn("已配置设备【{}】过滤", deviceId);
+                        continue;
+                    }
                 }
+
                 RemoteDevice remoteDevice = null;
                 List<ObjectIdentifier> objectIdentifiers = null;
                 try {
