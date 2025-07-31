@@ -21,11 +21,9 @@ import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 /**
  * @program: iot_dapc
@@ -59,6 +57,12 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      */
     @Value("${specialPoint: }")
     private String specialPoint;
+
+    /**
+     * 休眠
+     */
+    @Value("${sleep:0}")
+    private Long sleep;
 
     /**
      * 转换值
@@ -114,7 +118,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 logger.error("opc服务器断线,等待重连", e);
                 break;
             }
-            logger.info("===================" + item.getId() + "+++++++++++++++++++" + value);
+            logger.info("采集到数据===================" + item.getId() + "+++++++++++++++++++" + value);
             //需要转换为1
             if (value == null && specialPoint.contains(item.getId())) {
                 value = specialPointValue;
@@ -131,7 +135,6 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                     commonDevice.sendMessage(deviceMessage);
                 }
             }
-            Thread.sleep(10);
         }
         return true;
     }
@@ -239,34 +242,88 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
      * @param addressList
      * @return
      */
-    private Map<String, Item> initItem(Set<String> addressList) {
+    private Map<String, Item> initItem(Set<String> addressList) throws InterruptedException {
         if (CollectionUtils.isEmpty(addressList)) {
             return null;
         }
-        String[] itemArr = new String[addressList.size()];
-        addressList.toArray(itemArr);
-        try {
-            return this.group.addItems(itemArr);
-        } catch (Exception e) {
-            if (e instanceof AddFailedException) {
-                AddFailedException exception = (AddFailedException) e;
-                Map<String, Integer> errors = exception.getErrors();
-                Set<String> set = errors.keySet();
-                logger.error("================================OpcServer无以下测点================================");
-                logger.error(JSONUtil.toJsonStr(set));
-                logger.error("================================OpcServer无以上测点================================");
-                addressList.removeAll(set);
-                return initItem(addressList);
+
+        // 设置每批次的测点数量
+        final int batchSize = 100; // 可根据实际情况调整
+        Map<String, Item> resultMap = new HashMap<>();
+        List<String> remainingAddresses = new ArrayList<>(addressList);
+
+        while (!remainingAddresses.isEmpty()) {
+            // 获取当前批次
+            List<String> batch = remainingAddresses.stream()
+                    .limit(batchSize)
+                    .collect(Collectors.toList());
+
+            try {
+                // 转换数组并添加测点
+                String[] itemArr = new String[batch.size()];
+                batch.toArray(itemArr);
+                Map<String, Item> batchResult = this.group.addItems(itemArr);
+
+                if (batchResult != null) {
+                    resultMap.putAll(batchResult);
+                }
+
+                // 移除已处理的测点
+                remainingAddresses.removeAll(batch);
+
+            } catch (Exception e) {
+                if (e instanceof AddFailedException) {
+                    AddFailedException exception = (AddFailedException) e;
+                    Map<String, Integer> errors = exception.getErrors();
+                    Set<String> failedAddresses = errors.keySet();
+
+                    logger.error("================================OpcServer无以下测点================================");
+                    logger.error(JSONUtil.toJsonStr(failedAddresses));
+                    logger.error("================================OpcServer无以上测点================================");
+
+                    // 只移除失败的测点
+                    remainingAddresses.removeAll(failedAddresses);
+                } else {
+                    logger.error("====================加载点位异常=============", e);
+                    // 对于非AddFailedException，可以选择重试或跳过当前批次
+                    remainingAddresses = remainingAddresses.subList(batchSize, remainingAddresses.size());
+                }
             }
-            logger.error("====================加载点位异常=============", e);
-            return null;
+            if (sleep > 0) {
+                Thread.sleep(sleep);
+            }
         }
+
+        return resultMap.isEmpty() ? null : resultMap;
     }
+    //private Map<String, Item> initItem(Set<String> addressList) {
+    //    if (CollectionUtils.isEmpty(addressList)) {
+    //        return null;
+    //    }
+    //    String[] itemArr = new String[addressList.size()];
+    //    addressList.toArray(itemArr);
+    //    try {
+    //        return this.group.addItems(itemArr);
+    //    } catch (Exception e) {
+    //        if (e instanceof AddFailedException) {
+    //            AddFailedException exception = (AddFailedException) e;
+    //            Map<String, Integer> errors = exception.getErrors();
+    //            Set<String> set = errors.keySet();
+    //            logger.error("================================OpcServer无以下测点================================");
+    //            logger.error(JSONUtil.toJsonStr(set));
+    //            logger.error("================================OpcServer无以上测点================================");
+    //            addressList.removeAll(set);
+    //            return initItem(addressList);
+    //        }
+    //        logger.error("====================加载点位异常=============", e);
+    //        return null;
+    //    }
+    //}
 
     /**
      * @Description 记载子系统地址到addressList
      */
-    private Map<String, Item> loadAddressList() {
+    private Map<String, Item> loadAddressList() throws InterruptedException {
         Set<String> addressList = new HashSet<>(deviceParamListMap.keySet());
         return initItem(addressList);
     }

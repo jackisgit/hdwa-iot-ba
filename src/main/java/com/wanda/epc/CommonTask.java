@@ -19,7 +19,7 @@ public class CommonTask {
     @Autowired
     private OpcCommunication device;// opc
 
-    @Scheduled(cron = "0/30 * * * * ?")
+    @Scheduled(cron = "${epc.cron:0/30 * * * * ?}")
     public boolean process() throws Exception {
         device.processData();
         return true;
