@@ -29,6 +29,7 @@ epc:
   gcId: 1504020100
   subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
   threadNum: 10
+  cron: 0/40 * * * * ?
 opc:
   host: 127.0.0.1
   user: administrator
