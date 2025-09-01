@@ -2,6 +2,7 @@ package com.wanda.epc;
 
 import com.wanda.epc.device.OpcUaCommunication;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,4 +20,17 @@ public class CommonTask {
     @Autowired
     private OpcUaCommunication device;// opc
 
+    /*
+     * 是否上传手自动数据
+     */
+    @Value("${upLoadManualAutoSet:true}")
+    private boolean upLoadManualAutoSet;
+
+    @Scheduled(cron = "0 */3 * * * ?")
+    public boolean processManualAutoSet() {
+        if (upLoadManualAutoSet) {
+            device.manualAutoSetStatus();
+        }
+        return true;
+    }
 }

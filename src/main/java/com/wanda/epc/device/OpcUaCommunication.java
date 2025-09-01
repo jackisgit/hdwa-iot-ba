@@ -1,6 +1,7 @@
 package com.wanda.epc.device;
 
 import com.wanda.epc.param.DeviceMessage;
+import com.wanda.epc.util.ConvertUtil;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
 import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
@@ -26,10 +27,7 @@ import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -134,9 +132,9 @@ public class OpcUaCommunication extends BaseDevice {
                         .build();
 
                 // 创建并连接客户端
-                OpcUaClient client = OpcUaClient.create(clientConfig);
+                opcClient = OpcUaClient.create(clientConfig);
 
-                client.connect().get();
+                opcClient.connect().get();
             } catch (ExecutionException e) {
                 if (e.getCause() instanceof UaException) {
                     UaException uaException = (UaException) e.getCause();
@@ -172,7 +170,7 @@ public class OpcUaCommunication extends BaseDevice {
                 nodeIdParam.put(identifier, nodeId);
                 nodeIdList.add(nodeId);
             } catch (Exception e) {
-                logger.error("【{}】点位加载异常", identifier);
+                logger.error("【{}】点位加载异常", identifier, e);
             }
         }
         processData();
@@ -199,7 +197,7 @@ public class OpcUaCommunication extends BaseDevice {
                     }
                 }
             } catch (Exception e) {
-                logger.info("【{}】点位读取异常", identifier);
+                logger.error("【{}】点位读取异常", identifier, e);
             }
         }
         subscribeListener(opcClient, nodeIdParam, nodeIdList);
@@ -236,8 +234,7 @@ public class OpcUaCommunication extends BaseDevice {
                 });
             }
         } catch (Exception e) {
-            logger.info("订阅异常{}", e.getMessage());
-            e.printStackTrace();
+            logger.error("订阅异常", e);
         }
     }
 
@@ -298,6 +295,25 @@ public class OpcUaCommunication extends BaseDevice {
         return true;
     }
 
+
+    public void manualAutoSetStatus() {
+        Set<String> keys = redisUtil.scan("manualAutoSet*");
+        logger.info("全量同步{}个设备手自动状态", keys.size());
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key : keys) {
+                String manualAutoSetValue = String.valueOf(redisUtil.get(key));
+                String[] split = key.split("-");
+                DeviceMessage deviceMessage = new DeviceMessage();
+                deviceMessage.setValue(manualAutoSetValue);
+                deviceMessage.setEqId(split[0]);
+                deviceMessage.setParamId(Integer.valueOf(split[1]));
+                deviceMessage.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
+                commonDevice.sendAllMessage(deviceMessage);
+            }
+        }
+    }
+
+
     @Override
     public boolean processData(String... obj) throws Exception {
         return false;
@@ -316,7 +332,7 @@ public class OpcUaCommunication extends BaseDevice {
                 nowValue = new Variant(Integer.parseInt(value));
                 break;
             case "Boolean":
-                Boolean v = value.equals("1.0") ? true : false;
+                Boolean v = value.equals("1.0");
                 nowValue = new Variant(v);
                 break;
             case "Short":
