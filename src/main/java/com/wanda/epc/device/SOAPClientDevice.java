@@ -4,15 +4,18 @@ import cn.hutool.core.date.DateTime;
 import com.wanda.epc.xunrao.org.opcfoundation.webservices.xmlda._1.*;
 import com.wanda.epc.xunrao.vo.OPCData;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import javax.annotation.PostConstruct;
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 import javax.xml.namespace.QName;
 import javax.xml.soap.*;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,43 +31,89 @@ public class SOAPClientDevice {
 
     // 其实就 webservice 的 url
 //	private static final String endpoint = "http://webservice.webxml.com.cn/WebServices/WeatherWebService.asmx";
-    public static String endpoint = "http://192.168.1.197/soap";
+
+    @Value("${endpoint}")
+    private String endpoint;
+
+    @Value("${maxElementsReturned:500}")
+    private String maxElementsReturned;
+
+    @Value("${batchSize:500}")
+    private Integer batchSize;
+
     private static final String namespace = "http://opcfoundation.org/webservices/XMLDA/1.0/";
 
+    private final List<OPCData> dataSource = new ArrayList<>();
 
     private List<String> serverSubHandleList = new ArrayList<String>();
 
-    public void init() throws SOAPException, JAXBException {
+    @PostConstruct
+    public void init() {
         try {
-            List<OPCData> list = new ArrayList<OPCData>();
-//			new SOAPClient().browse("", list);
-            getStatus();
-            browse("", list);
-            try {
-                Thread.sleep(3000);
-            } catch (InterruptedException e) {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-            }
-            String szValue = read(list);
-            log.info("获取数据成功" + szValue);
-
-        } catch (IOException e) {
-            log.error("连接失败: " + e);
+            GetStatusResponse statusResponse = getStatus();
+            String status = statusResponse.getStatus().getStatusInfo();
+            log.warn("======运行状态：{}", status);
+            browse("", dataSource);
+            log.warn("======加载点位：{}", dataSource.size());
+            dataSource.forEach(opcData -> {
+                log.warn("点位名称：{}", opcData.getOPCName());
+            });
+        } catch (Exception e) {
+            log.error("初始化失败: " + e);
         }
-
     }
 
 
-//    private static String getXmlFromSOAPMessage(SOAPMessage msg) throws SOAPException, IOException {
-//        ByteArrayOutputStream byteArrayOS = new ByteArrayOutputStream();
-//        msg.writeTo(byteArrayOS);
-//        return new String(byteArrayOS.toByteArray());
-//    }
+    public List<OPCData> loadData() {
+        try {
+            GetStatusResponse statusResponse = getStatus();
+            String status = statusResponse.getStatus().getStatusInfo();
+            log.warn("======运行状态：{}", status);
+            String szValue = readInLargeBatches(dataSource);
+            log.warn("======读取数据" + szValue);
+            log.warn("======读取数据：{}", dataSource.size());
+            dataSource.forEach(opcData -> {
+                log.warn("点位名称：{},点位值:{},更新时间:{}", opcData.getOPCName(), opcData.getOPCValue(), opcData.getOPCTime());
+            });
+
+            return dataSource;
+        } catch (Exception e) {
+            log.error("读取数据失败: " + e);
+        }
+        return new ArrayList<>();
+    }
+
+    public String readInLargeBatches(List<OPCData> dataSource) throws Exception {
+        if (dataSource == null || dataSource.isEmpty()) {
+            return "无数据需要读取";
+        }
+        int totalSize = dataSource.size();
+        int totalBatches = (int) Math.ceil((double) totalSize / batchSize);
+        log.warn("开始读取，总计 " + totalSize + " 个点，分 " + totalBatches + " 批进行");
+        for (int i = 0; i < totalBatches; i++) {
+            int fromIndex = i * batchSize;
+            int toIndex = Math.min(fromIndex + batchSize, totalSize);
+            List<OPCData> currentBatch = dataSource.subList(fromIndex, toIndex);
+            log.warn("读取第 " + (i + 1) + " 批，包含 " + currentBatch.size() + " 个点");
+            try {
+                read(currentBatch);
+            } catch (Exception e) {
+                log.error("读取第 " + (i + 1) + " 批失败: " + e);
+            }
+        }
+        return "读取完成，共 " + totalBatches + " 批";
+    }
+
+
+    private static String getXmlFromSOAPMessage(SOAPMessage msg) throws SOAPException, IOException {
+        ByteArrayOutputStream byteArrayOS = new ByteArrayOutputStream();
+        msg.writeTo(byteArrayOS);
+        return byteArrayOS.toString();
+    }
 
     public GetStatusResponse getStatus() throws SOAPException, IOException, JAXBException {
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -94,17 +143,18 @@ public class SOAPClientDevice {
         JAXBContext jaxbContext = JAXBContext.newInstance(GetStatusResponse.class);
         Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
         GetStatusResponse statusResponse = (GetStatusResponse) jaxbUnmarshaller.unmarshal(list.item(1));
-        System.out.println(statusResponse.getStatus().getStatusInfo());
+        log.warn(statusResponse.getStatus().getStatusInfo());
 
         return statusResponse;
     }
 
-    public List<OPCData> browse(String itemName, List<OPCData> opcDataList) throws SOAPException, IOException, JAXBException {
+    public List<OPCData> browse(String itemName, List<OPCData> opcDataList) throws
+            SOAPException, IOException, JAXBException {
         if (opcDataList == null) {
             throw new NullPointerException("opcDataList can not be null");
         }
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -125,7 +175,7 @@ public class SOAPClientDevice {
         bodyElement.setAttribute("LocaleID", "en-US");
         bodyElement.setAttribute("ClientRequestHandle", "");
         bodyElement.setAttribute("ItemName", itemName);
-        bodyElement.setAttribute("MaxElementsReturned", "500");
+        bodyElement.setAttribute("MaxElementsReturned", maxElementsReturned);
         bodyElement.setAttribute("ElementNameFilter", "");
         bodyElement.setAttribute("VendorFilter", "");
         bodyElement.setAttribute("ReturnErrorText", "true");
@@ -143,13 +193,13 @@ public class SOAPClientDevice {
         List<BrowseElement> elmList = browseResponse.getElements();
         int len = elmList.size();
         BrowseElement tmpbe = null;
-        for (int i = 0; i < len; i++) {
-            tmpbe = elmList.get(i);
+        for (BrowseElement browseElement : elmList) {
+            tmpbe = browseElement;
             if (tmpbe != null) {
-                if (tmpbe.isIsItem() == true)        // Item
+                if (tmpbe.isIsItem())        // Item
                 {
                     String szTemp = tmpbe.getItemName();
-                    if (szTemp.indexOf("$") == -1) {
+                    if (!szTemp.contains("$")) {
                         OPCData data = new OPCData();
                         data.setOPCName(tmpbe.getItemName());
                         opcDataList.add(data);
@@ -174,8 +224,8 @@ public class SOAPClientDevice {
 
         try {
 
-//          System.out.println(getXmlFromSOAPMessage(message));
-//          System.out.println(getXmlFromSOAPMessage(response));
+//          log.warn(getXmlFromSOAPMessage(message));
+//          log.warn(getXmlFromSOAPMessage(response));
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -183,13 +233,14 @@ public class SOAPClientDevice {
         return opcDataList;
     }
 
+
     public String read(List<OPCData> opcDataList) throws SOAPException, IOException, JAXBException {
         if (opcDataList == null) {
             throw new NullPointerException("opcDataList can not be null");
         }
 
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -234,9 +285,16 @@ public class SOAPClientDevice {
             itemsElem.setAttribute("ClientItemHandle", item.getClientItemHandle());
         }
 
+  /*      log.warn("----- SOAP Request -----");
+        log.warn(getXmlFromSOAPMessage(message));
+        log.warn("------------------------");*/
         SOAPConnection connection = SOAPConnectionFactory.newInstance().createConnection();
         SOAPMessage response = connection.call(message, endpoint);
         connection.close();
+        /*log.warn("----- SOAP Response -----");
+        log.warn(getXmlFromSOAPMessage(response));
+        log.warn("------------------------");*/
+
 
         SOAPBody responseBody = response.getSOAPBody();
         NodeList list = responseBody.getChildNodes();
@@ -258,8 +316,8 @@ public class SOAPClientDevice {
 
         try {
 
-//          System.out.println(getXmlFromSOAPMessage(message));
-//          System.out.println(getXmlFromSOAPMessage(response));
+//          log.warn(getXmlFromSOAPMessage(message));
+//          log.warn(getXmlFromSOAPMessage(response));
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -275,7 +333,7 @@ public class SOAPClientDevice {
         }
 
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -349,8 +407,8 @@ public class SOAPClientDevice {
 // 
 //        try {
 //            
-////          System.out.println(getXmlFromSOAPMessage(message));
-////          System.out.println(getXmlFromSOAPMessage(response));
+////          log.warn(getXmlFromSOAPMessage(message));
+////          log.warn(getXmlFromSOAPMessage(response));
 //            
 //        } catch (Exception e) {
 //            e.printStackTrace();
@@ -362,7 +420,7 @@ public class SOAPClientDevice {
     public void writeItem(String itemName, String szValue) throws Exception {
 
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -400,11 +458,11 @@ public class SOAPClientDevice {
             connection.call(message, endpoint);
             connection.close();
 
-//			System.out.println(itemName + ":" + szValue);
+//			log.warn(itemName + ":" + szValue);
 
 
         } catch (Exception e) {
-            System.out.println(e.getMessage());
+            log.warn(e.getMessage());
             e.printStackTrace();
         }
 
@@ -416,7 +474,7 @@ public class SOAPClientDevice {
         }
 
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -480,8 +538,8 @@ public class SOAPClientDevice {
 
 //        try {
 //            
-//          System.out.println(getXmlFromSOAPMessage(message));
-//          System.out.println(getXmlFromSOAPMessage(response));
+//          log.warn(getXmlFromSOAPMessage(message));
+//          log.warn(getXmlFromSOAPMessage(response));
 //            
 //        } catch (Exception e) {
 //            e.printStackTrace();
@@ -502,7 +560,7 @@ public class SOAPClientDevice {
         }
 
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -587,7 +645,7 @@ public class SOAPClientDevice {
 
     private void unsubscribe(String serverSubHandle) throws SOAPException {
         //  创建消息对象
-        // ===========================================   
+        // ===========================================
         SOAPMessage message = MessageFactory.newInstance().createMessage();
         SOAPHeader header = message.getSOAPHeader();
         header.detachNode();
@@ -615,8 +673,8 @@ public class SOAPClientDevice {
 
 //        try {
 //            
-//          System.out.println(getXmlFromSOAPMessage(message));
-//          System.out.println(getXmlFromSOAPMessage(response));
+//          log.warn(getXmlFromSOAPMessage(message));
+//          log.warn(getXmlFromSOAPMessage(response));
 //            
 //        } catch (Exception e) {
 //            e.printStackTrace();
