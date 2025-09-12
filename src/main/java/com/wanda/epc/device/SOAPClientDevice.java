@@ -222,14 +222,14 @@ public class SOAPClientDevice {
 
         }
 
-        try {
+       /* try {
 
-//          log.warn(getXmlFromSOAPMessage(message));
-//          log.warn(getXmlFromSOAPMessage(response));
+          log.warn(getXmlFromSOAPMessage(message));
+          log.warn(getXmlFromSOAPMessage(response));
 
         } catch (Exception e) {
             e.printStackTrace();
-        }
+        }*/
         return opcDataList;
     }
 
@@ -314,15 +314,13 @@ public class SOAPClientDevice {
             }
         }
 
-        try {
-
-//          log.warn(getXmlFromSOAPMessage(message));
-//          log.warn(getXmlFromSOAPMessage(response));
-
+       /* try {
+          log.warn(getXmlFromSOAPMessage(message));
+          log.warn(getXmlFromSOAPMessage(response));
         } catch (Exception e) {
             e.printStackTrace();
             return null;
-        }
+        }*/
         return "";
     }
 
@@ -453,17 +451,13 @@ public class SOAPClientDevice {
         se.addTextNode(szValue);
 
         try {
-
             SOAPConnection connection = SOAPConnectionFactory.newInstance().createConnection();
             connection.call(message, endpoint);
             connection.close();
 
 //			log.warn(itemName + ":" + szValue);
-
-
         } catch (Exception e) {
-            log.warn(e.getMessage());
-            e.printStackTrace();
+            log.error("写入点位失败", e);
         }
 
     }

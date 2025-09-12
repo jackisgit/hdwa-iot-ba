@@ -9,13 +9,13 @@ import org.jinterop.dcom.common.JIException;
 import org.openscada.opc.lib.da.AddFailedException;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -30,6 +30,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
     @Autowired
     private SOAPClientDevice soapClientDevice;
 
+    @Value("${prefixReplacement:}")
+    private String prefixReplacement;
+
     @Override
     public boolean processData() throws Exception {
         List<OPCData> opcDataList = soapClientDevice.loadData();
@@ -38,7 +41,8 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
             deviceParamListMap.forEach((s, deviceMessages) -> {
                 String newValue = "";
                 for (OPCData opcData : opcDataList) {
-                    if (StringUtils.equals(opcData.getOPCName(), s)) {
+                    String news = removePrefix(s);
+                    if (StringUtils.equals(opcData.getOPCName(), news)) {
                         String value = opcData.getOPCValue();
                         switch (value) {
                             case "true":
@@ -57,7 +61,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                                 }
                                 break;
                         }
-                        log.warn("========采集点位数据:{}，采集值:{},转换后的:{}", s, value, newValue);
+                        log.warn("========采集点位数据:{}，采集值:{},转换后的:{}", news, value, newValue);
                         break;
                     }
                 }
@@ -105,17 +109,21 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         commonDevice.feedback(message);
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         String outParamId = deviceMessage.getOutParamId();
-        List<OPCData> dataList = new ArrayList<>();
-        OPCData opcData = new OPCData();
-        opcData.setOPCName(outParamId);
-        opcData.setOPCValue(value);
-        dataList.add(opcData);
+        String news = removePrefix(outParamId);
         try {
-            soapClientDevice.write(dataList);
-            log.info("控制指令===================" + outParamId + "===================控制值：" + value);
+            soapClientDevice.writeItem(news, value);
+            log.info("控制指令===================" + news + "===================控制值：" + value);
         } catch (Exception e) {
-            log.error("控制失败+++++++++++++++++" + outParamId + "++++++++++控制值：" + value);
+            log.error("控制失败+++++++++++++++++" + news + "++++++++++控制值：" + value);
         }
+    }
+
+    private String removePrefix(String originalValue) {
+        if (StringUtils.isEmpty(prefixReplacement)) {
+            return originalValue;
+        }
+        String regex = "^(" + String.join("|", prefixReplacement.split(",")) + ")";
+        return originalValue.replaceFirst(regex, "");
     }
 
     @Override
