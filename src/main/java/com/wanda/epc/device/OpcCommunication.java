@@ -39,9 +39,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
 
         if (opcDataList.size() > 0) {
             deviceParamListMap.forEach((s, deviceMessages) -> {
+                String news = removePrefix(s);
                 String newValue = "";
                 for (OPCData opcData : opcDataList) {
-                    String news = removePrefix(s);
                     if (StringUtils.equals(opcData.getOPCName(), news)) {
                         String value = opcData.getOPCValue();
                         switch (value) {
@@ -66,7 +66,7 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                     }
                 }
 
-                if (!CollectionUtils.isEmpty(deviceMessages)) {
+                if (!CollectionUtils.isEmpty(deviceMessages) && StringUtils.isNotEmpty(newValue)) {
                     for (DeviceMessage deviceMessage : deviceMessages) {
                         deviceMessage.setValue(newValue);
                         sendMessage(deviceMessage);
@@ -112,9 +112,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         String news = removePrefix(outParamId);
         try {
             soapClientDevice.writeItem(news, value);
-            log.info("控制指令===================" + news + "===================控制值：" + value);
+            log.warn("控制指令===================" + news + "===================控制值：" + value);
         } catch (Exception e) {
-            log.error("控制失败+++++++++++++++++" + news + "++++++++++控制值：" + value);
+            log.error("控制失败+++++++++++++++++" + news + "++++++++++控制值：" + value, e);
         }
     }
 

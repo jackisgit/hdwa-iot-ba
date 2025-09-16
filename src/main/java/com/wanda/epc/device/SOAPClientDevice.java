@@ -56,7 +56,7 @@ public class SOAPClientDevice {
             browse("", dataSource);
             log.warn("======加载点位：{}", dataSource.size());
             dataSource.forEach(opcData -> {
-                log.warn("点位名称：{}", opcData.getOPCName());
+                log.warn("======初始化点位：{}", opcData.getOPCName());
             });
         } catch (Exception e) {
             log.error("初始化失败: " + e);
