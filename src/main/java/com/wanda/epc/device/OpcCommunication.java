@@ -38,43 +38,81 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
         List<OPCData> opcDataList = soapClientDevice.loadData();
 
         if (opcDataList.size() > 0) {
-            deviceParamListMap.forEach((s, deviceMessages) -> {
-                String news = removePrefix(s);
-                String newValue = "";
+            if (StringUtils.isEmpty(prefixReplacement)) {
                 for (OPCData opcData : opcDataList) {
-                    if (StringUtils.equals(opcData.getOPCName(), news)) {
-                        String value = opcData.getOPCValue();
-                        switch (value) {
-                            case "true":
-                                newValue = "1";
-                                break;
-                            case "false":
-                                newValue = "0";
-                                break;
-                            default:
-                                //如果小数点超过2位就截取2位
-                                BigDecimal bigDecimal = new BigDecimal(value);
-                                if (bigDecimal.scale() > 2) {
-                                    newValue = bigDecimal.setScale(2, RoundingMode.HALF_UP).toString();
-                                } else {
-                                    newValue = value;
-                                }
-                                break;
+                    String newValue;
+                    String value = opcData.getOPCValue();
+                    switch (value) {
+                        case "true":
+                            newValue = "1";
+                            break;
+                        case "false":
+                            newValue = "0";
+                            break;
+                        default:
+                            //如果小数点超过2位就截取2位
+                            BigDecimal bigDecimal = new BigDecimal(value);
+                            if (bigDecimal.scale() > 2) {
+                                newValue = bigDecimal.setScale(2, RoundingMode.HALF_UP).toString();
+                            } else {
+                                newValue = value;
+                            }
+                            break;
+                    }
+                    log.warn("========采集点位数据:{},采集值:{},转换后的:{}", opcData.getOPCName(), value, newValue);
+                    List<DeviceMessage> deviceMessages = deviceParamListMap.get(opcData.getOPCName());
+                    if (!CollectionUtils.isEmpty(deviceMessages) && StringUtils.isNotEmpty(newValue)) {
+                        for (DeviceMessage deviceMessage : deviceMessages) {
+                            deviceMessage.setValue(newValue);
+                            sendMessage(deviceMessage);
                         }
-                        log.warn("========采集点位数据:{}，采集值:{},转换后的:{}", news, value, newValue);
-                        break;
                     }
                 }
+            } else {
+                deviceParamListMap.forEach((s, deviceMessages) -> {
+                    String news = removePrefix(s);
+                    String newValue = "";
+                    for (OPCData opcData : opcDataList) {
+                        if (StringUtils.equals(opcData.getOPCName(), news)) {
+                            String value = opcData.getOPCValue();
+                            switch (value) {
+                                case "true":
+                                    newValue = "1";
+                                    break;
+                                case "false":
+                                    newValue = "0";
+                                    break;
+                                default:
+                                    //如果小数点超过2位就截取2位
+                                    BigDecimal bigDecimal = new BigDecimal(value);
+                                    if (bigDecimal.scale() > 2) {
+                                        newValue = bigDecimal.setScale(2, RoundingMode.HALF_UP).toString();
+                                    } else {
+                                        newValue = value;
+                                    }
+                                    break;
+                            }
+                            log.warn("========采集点位数据:{}，采集值:{},转换后的:{}", news, value, newValue);
+                            break;
+                        }
+                    }
 
-                if (!CollectionUtils.isEmpty(deviceMessages) && StringUtils.isNotEmpty(newValue)) {
-                    for (DeviceMessage deviceMessage : deviceMessages) {
-                        deviceMessage.setValue(newValue);
-                        sendMessage(deviceMessage);
+                    if (!CollectionUtils.isEmpty(deviceMessages) && StringUtils.isNotEmpty(newValue)) {
+                        for (DeviceMessage deviceMessage : deviceMessages) {
+                            deviceMessage.setValue(newValue);
+                            sendMessage(deviceMessage);
+                        }
                     }
-                }
-            });
+                });
+            }
+
+
         }
         return true;
+    }
+
+    public void reconnect() {
+        soapClientDevice.reconnect();
     }
 
     public void manualAutoSetStatus() {

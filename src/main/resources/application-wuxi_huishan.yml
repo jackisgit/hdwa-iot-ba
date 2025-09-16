@@ -1,0 +1,40 @@
+mqtt:
+  hostUrl: tcp://127.0.0.1:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj3202060020-ba
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  #redis配置
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    password:
+
+beanName: opcCommunication
+
+server:
+  port: 9033
+#广场ID及GatewayId
+epc:
+  gatewayId: BA
+  gcId: 3202060020
+  subsystem: ryxt/lzqk/ktmd/hjpz/jsxt/psxt/ddc/
+  threadNum: 5
+  cron: 0/30 * * * * ?
+
+#是否上传手自动，如果老的ba在运行 这里就是否
+upLoadManualAutoSet: true
+#点位浅醉去除，多个格式中间用,隔开 比如 通道2.设备1.,通道3.设备2
+prefixReplacement:
+#子系统服务ip
+endpoint: http://192.168.4.222:80/soap
+maxElementsReturned: 500
+batchSize: 500

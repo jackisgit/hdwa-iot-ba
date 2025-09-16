@@ -34,4 +34,9 @@ public class CommonTask {
         }
         return true;
     }
+
+    @Scheduled(cron = "0 */10 * * * ?")
+    public void reconnect() {
+        device.reconnect();
+    }
 }

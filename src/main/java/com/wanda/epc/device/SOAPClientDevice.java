@@ -63,6 +63,22 @@ public class SOAPClientDevice {
         }
     }
 
+    public void reconnect() {
+        try {
+            GetStatusResponse statusResponse = getStatus();
+            String status = statusResponse.getStatus().getStatusInfo();
+            if ("Running".equals(status)) {
+                log.warn("======重连监测运行状态：{}", status);
+            } else {
+                log.warn("======运行状态异常开始重连：{}", status);
+                init();
+            }
+        } catch (Exception e) {
+            log.error("运行状态查询异常，开始重连: " + e);
+            init();
+        }
+    }
+
 
     public List<OPCData> loadData() {
         try {
