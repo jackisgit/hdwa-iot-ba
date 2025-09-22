@@ -42,6 +42,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                 for (OPCData opcData : opcDataList) {
                     String newValue;
                     String value = opcData.getOPCValue();
+                    if (StringUtils.isEmpty(value)) {
+                        continue;
+                    }
                     switch (value) {
                         case "true":
                             newValue = "1";
@@ -75,6 +78,9 @@ public class OpcCommunication extends BaseDevice implements DisposableBean {
                     for (OPCData opcData : opcDataList) {
                         if (StringUtils.equals(opcData.getOPCName(), news)) {
                             String value = opcData.getOPCValue();
+                            if (StringUtils.isEmpty(value)) {
+                                continue;
+                            }
                             switch (value) {
                                 case "true":
                                     newValue = "1";
