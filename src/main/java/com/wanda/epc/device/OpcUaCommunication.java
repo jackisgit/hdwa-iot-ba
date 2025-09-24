@@ -2,10 +2,12 @@ package com.wanda.epc.device;
 
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
 import org.eclipse.milo.opcua.sdk.client.api.identity.AnonymousProvider;
 import org.eclipse.milo.opcua.sdk.client.api.identity.IdentityProvider;
+import org.eclipse.milo.opcua.sdk.client.api.identity.UsernameProvider;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedDataItem;
 import org.eclipse.milo.opcua.sdk.client.subscriptions.ManagedSubscription;
 import org.eclipse.milo.opcua.stack.client.DiscoveryClient;
@@ -62,6 +64,18 @@ public class OpcUaCommunication extends BaseDevice {
     private Integer dataType;
 
     /**
+     * 用户名
+     */
+    @Value("${opc.user}")
+    private String user;
+
+    /**
+     * 密码
+     */
+    @Value("${opc.password}")
+    private String password;
+
+    /**
      * 命名空间
      */
     @Value("${opc.namespaceIndex:2}")
@@ -106,7 +120,11 @@ public class OpcUaCommunication extends BaseDevice {
 
 
             try { // 获取服务器端点
-                identityProvider = new AnonymousProvider();
+                if (StringUtils.isEmpty(user)) {
+                    identityProvider = new AnonymousProvider();
+                } else {
+                    identityProvider = new UsernameProvider(user, password);
+                }
                 List<EndpointDescription> endpoints = DiscoveryClient.getEndpoints(endPointUrl).get();
 
                 // 选择无安全性的端点
@@ -259,9 +277,10 @@ public class OpcUaCommunication extends BaseDevice {
             NodeId serverNode = opcClient.getAddressSpace().getVariableNode(nodeId).getDataType();
             BuiltinDataType type = BuiltinDataType.fromNodeId(serverNode);
             DataValue nowValue = new DataValue(readVariant(type, value), null, null);
+            logger.info("控制参数=========点位：{}，控制值：{}，数据格式：{}", nodeId.getIdentifier(), nowValue.getValue(), type.getTypeId() + "--" + type.name());
             //写入节点数据
             StatusCode statusCode = opcClient.writeValue(nodeId, nowValue).join();
-            logger.info("{}：{}控制结果：==================={}+++++++++++++++++++", outParamId, value, statusCode.isGood());
+            logger.info("控制结果=========点位：{}，控制值：{}，反馈：{}", outParamId, nowValue, statusCode);
             //采集
             if (statusCode.isGood()) {
                 process(outParamId);
@@ -327,7 +346,7 @@ public class OpcUaCommunication extends BaseDevice {
      */
     public Variant readVariant(BuiltinDataType type, String value) {
         Variant nowValue = null;
-        switch (type.toString()) {
+        switch (type.name()) {
             case "Int64":
                 nowValue = new Variant(Integer.parseInt(value));
                 break;
@@ -343,6 +362,9 @@ public class OpcUaCommunication extends BaseDevice {
                 break;
             case "Float":
                 nowValue = new Variant(Float.parseFloat(value));
+                break;
+            case "Double":
+                nowValue = new Variant(Double.parseDouble(value));
                 break;
             case "UByte":
                 nowValue = new Variant(UByte.valueOf(value));
