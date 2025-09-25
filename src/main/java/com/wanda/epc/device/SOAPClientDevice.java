@@ -41,6 +41,12 @@ public class SOAPClientDevice {
     @Value("${batchSize:500}")
     private Integer batchSize;
 
+    /**
+     * 是否读取全部点
+     */
+    @Value("${isReadPrivatePoint:false}")
+    private Boolean isReadPrivatePoint;
+
     private static final String namespace = "http://opcfoundation.org/webservices/XMLDA/1.0/";
 
     private final List<OPCData> dataSource = new ArrayList<>();
@@ -214,13 +220,19 @@ public class SOAPClientDevice {
             if (tmpbe != null) {
                 if (tmpbe.isIsItem())        // Item
                 {
-                    String szTemp = tmpbe.getItemName();
-                    if (!szTemp.contains("$")) {
+                    if (isReadPrivatePoint) {
                         OPCData data = new OPCData();
                         data.setOPCName(tmpbe.getItemName());
                         opcDataList.add(data);
-
+                    } else {
+                        String szTemp = tmpbe.getItemName();
+                        if (!szTemp.contains("$")) {
+                            OPCData data = new OPCData();
+                            data.setOPCName(tmpbe.getItemName());
+                            opcDataList.add(data);
+                        }
                     }
+
                 } else        // Branch
                 {
                     if (!"".equals(tmpbe.getItemName())) {
