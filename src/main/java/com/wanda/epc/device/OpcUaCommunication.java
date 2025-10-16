@@ -60,19 +60,19 @@ public class OpcUaCommunication extends BaseDevice {
     /**
      * 数据类型
      */
-    @Value("${opc.dataType}")
+    @Value("${opc.dataType:}")
     private Integer dataType;
 
     /**
      * 用户名
      */
-    @Value("${opc.user}")
+    @Value("${opc.user:}")
     private String user;
 
     /**
      * 密码
      */
-    @Value("${opc.password}")
+    @Value("${opc.password:}")
     private String password;
 
     /**
