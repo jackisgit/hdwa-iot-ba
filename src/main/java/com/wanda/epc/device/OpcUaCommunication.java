@@ -2,6 +2,7 @@ package com.wanda.epc.device;
 
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfig;
@@ -19,8 +20,6 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
 import org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
@@ -38,10 +37,9 @@ import java.util.concurrent.ExecutionException;
  * @author: Liurs
  * @create: 2022-09-13 11:23
  **/
+@Slf4j
 @Service
 public class OpcUaCommunication extends BaseDevice {
-
-    private final static Logger logger = LoggerFactory.getLogger(OpcUaCommunication.class);
 
     @Autowired
     CommonDevice commonDevice;
@@ -137,7 +135,7 @@ public class OpcUaCommunication extends BaseDevice {
                 }
 
                 if (endpointDescription == null) {
-                    logger.error("找不到对应的段点");
+                    log.error("找不到对应的段点");
                     return null;
                 }
 
@@ -156,18 +154,18 @@ public class OpcUaCommunication extends BaseDevice {
             } catch (ExecutionException e) {
                 if (e.getCause() instanceof UaException) {
                     UaException uaException = (UaException) e.getCause();
-                    logger.error("UaException: {} - {}", uaException.getStatusCode(), uaException.getMessage());
+                    log.error("UaException: {} - {}", uaException.getStatusCode(), uaException.getMessage());
                 } else {
-                    logger.error("Error: ", e);
+                    log.error("Error: ", e);
                 }
             } catch (Exception e) {
-                logger.error("Exception: ", e);
+                log.error("Exception: ", e);
             }
 
             loadAddressList();
 
         } catch (Exception e) {
-            logger.error("连接异常", e);
+            log.error("连接异常", e);
         }
         return null;
     }
@@ -188,7 +186,7 @@ public class OpcUaCommunication extends BaseDevice {
                 nodeIdParam.put(identifier, nodeId);
                 nodeIdList.add(nodeId);
             } catch (Exception e) {
-                logger.error("【{}】点位加载异常", identifier, e);
+                log.error("【{}】点位加载异常", identifier, e);
             }
         }
         processData();
@@ -200,24 +198,27 @@ public class OpcUaCommunication extends BaseDevice {
      */
     @Override
     public boolean processData() {
-        for (String identifier : nodeIdParam.keySet()) {
-            try {
-                //读取节点数据
-                NodeId nodeId = nodeIdParam.get(identifier);
-                DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
-                String valueResult = String.valueOf(value.getValue().getValue());
-                logger.info("同步采集 ===================" + identifier + ": " + value.getValue().getValue() + "===================");
-                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
-                if (!CollectionUtils.isEmpty(deviceParamListMap)) {
-                    for (DeviceMessage deviceMessage : deviceMessagesList) {
-                        deviceMessage.setValue(valueResult);
-                        sendMessage(deviceMessage);
+        //开启新的线程
+        new Thread(() -> {
+            for (String identifier : nodeIdParam.keySet()) {
+                try {
+                    //读取节点数据
+                    NodeId nodeId = nodeIdParam.get(identifier);
+                    DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
+                    String valueResult = String.valueOf(value.getValue().getValue());
+                    log.info("同步采集 ===================" + identifier + ": " + value.getValue().getValue() + "===================");
+                    List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
+                    if (!CollectionUtils.isEmpty(deviceParamListMap)) {
+                        for (DeviceMessage deviceMessage : deviceMessagesList) {
+                            deviceMessage.setValue(valueResult);
+                            sendMessage(deviceMessage);
+                        }
                     }
+                } catch (Exception e) {
+                    log.error("【{}】点位读取异常", identifier, e);
                 }
-            } catch (Exception e) {
-                logger.error("【{}】点位读取异常", identifier, e);
             }
-        }
+        }).start();
         subscribeListener(opcClient, nodeIdParam, nodeIdList);
         return true;
     }
@@ -241,7 +242,7 @@ public class OpcUaCommunication extends BaseDevice {
                     if (value.contains(".")) {
                         value = new DecimalFormat("0.##").format(Double.parseDouble(value));
                     }
-                    logger.info("===================" + identifier + ": " + value + "===================");
+                    log.info("===================" + identifier + ": " + value + "===================");
                     List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
                     if (!CollectionUtils.isEmpty(deviceParamListMap)) {
                         for (DeviceMessage deviceMessage : deviceMessagesList) {
@@ -252,7 +253,7 @@ public class OpcUaCommunication extends BaseDevice {
                 });
             }
         } catch (Exception e) {
-            logger.error("订阅异常", e);
+            log.error("订阅异常", e);
         }
     }
 
@@ -272,15 +273,15 @@ public class OpcUaCommunication extends BaseDevice {
         DeviceMessage deviceMessage = controlParamMap.get(meter + "-" + funcid);
         if (deviceMessage != null) {
             String outParamId = deviceMessage.getOutParamId();
-            logger.info("控制指令：===================" + outParamId + "+++++++++++++++++++" + value);
+            log.info("控制指令：===================" + outParamId + "+++++++++++++++++++" + value);
             NodeId nodeId = nodeIdParam.get(outParamId);
             NodeId serverNode = opcClient.getAddressSpace().getVariableNode(nodeId).getDataType();
             BuiltinDataType type = BuiltinDataType.fromNodeId(serverNode);
             DataValue nowValue = new DataValue(readVariant(type, value), null, null);
-            logger.info("控制参数=========点位：{}，控制值：{}，数据格式：{}", nodeId.getIdentifier(), nowValue.getValue(), type.getTypeId() + "--" + type.name());
+            log.info("控制参数=========点位：{}，控制值：{}，数据格式：{}", nodeId.getIdentifier(), nowValue.getValue(), type.getTypeId() + "--" + type.name());
             //写入节点数据
             StatusCode statusCode = opcClient.writeValue(nodeId, nowValue).join();
-            logger.info("控制结果=========点位：{}，控制值：{}，反馈：{}", outParamId, nowValue, statusCode);
+            log.info("控制结果=========点位：{}，控制值：{}，反馈：{}", outParamId, nowValue, statusCode);
             //采集
             if (statusCode.isGood()) {
                 process(outParamId);
@@ -300,7 +301,7 @@ public class OpcUaCommunication extends BaseDevice {
         try {
             DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
             valueResult = String.valueOf(value.getValue().getValue());
-            logger.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + value.getValue().getValue() + "%%%%%%%%%%%%%%%%%%");
+            log.info("采集反馈%%%%%%%%%%%%%%%%%%" + identifier + ": " + value.getValue().getValue() + "%%%%%%%%%%%%%%%%%%");
             List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
             if (!CollectionUtils.isEmpty(deviceParamListMap)) {
                 for (DeviceMessage deviceMessage : deviceMessagesList) {
@@ -317,7 +318,7 @@ public class OpcUaCommunication extends BaseDevice {
 
     public void manualAutoSetStatus() {
         Set<String> keys = redisUtil.scan("manualAutoSet*");
-        logger.info("全量同步{}个设备手自动状态", keys.size());
+        log.info("全量同步{}个设备手自动状态", keys.size());
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {
                 String manualAutoSetValue = String.valueOf(redisUtil.get(key));
