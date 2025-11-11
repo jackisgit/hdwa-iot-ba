@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
-import java.text.DecimalFormat;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
@@ -205,7 +205,14 @@ public class OpcUaCommunication extends BaseDevice {
                     //读取节点数据
                     NodeId nodeId = nodeIdParam.get(identifier);
                     DataValue value = opcClient.readValue(0.0, TimestampsToReturn.Both, nodeId).get();
-                    String valueResult = String.valueOf(value.getValue().getValue());
+                    Object rawValue = value.getValue().getValue();
+                    String valueResult;
+                    if (rawValue instanceof Number) {
+                        BigDecimal bd = new BigDecimal(rawValue.toString()).stripTrailingZeros();
+                        valueResult = bd.toPlainString();
+                    } else {
+                        valueResult = rawValue.toString();
+                    }
                     log.info("同步采集 ===================" + identifier + ": " + value.getValue().getValue() + "===================");
                     List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
                     if (!CollectionUtils.isEmpty(deviceParamListMap)) {
@@ -238,9 +245,13 @@ public class OpcUaCommunication extends BaseDevice {
             for (ManagedDataItem managedDataItem : dataItemList) {
                 managedDataItem.addDataValueListener((t) -> {
                     String identifier = managedDataItem.getNodeId().getIdentifier().toString();
-                    String value = t.getValue().getValue().toString();
-                    if (value.contains(".")) {
-                        value = new DecimalFormat("0.##").format(Double.parseDouble(value));
+                    Object rawVal = t.getValue().getValue();
+                    String value;
+                    if (rawVal instanceof Number) {
+                        BigDecimal bd = new BigDecimal(rawVal.toString()).stripTrailingZeros();
+                        value = bd.toPlainString();
+                    } else {
+                        value = rawVal != null ? rawVal.toString() : "";
                     }
                     log.info("===================" + identifier + ": " + value + "===================");
                     List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(identifier);
