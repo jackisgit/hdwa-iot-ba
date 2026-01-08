@@ -60,7 +60,7 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     private LocalDevice device;
 
-    public ThreadPoolExecutor executor = new ThreadPoolExecutor(10, 20, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), new CustomThreadFactory("iot-threadPool"));
+    public ThreadPoolExecutor executor = new ThreadPoolExecutor(10, 20, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(10000), new CustomThreadFactory("iot-threadPool"));
 
 
     /***
