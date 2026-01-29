@@ -2,9 +2,10 @@ package com.wanda.epc.device;
 
 import com.serotonin.bacnet4j.LocalDevice;
 import com.serotonin.bacnet4j.RemoteDevice;
-import com.serotonin.bacnet4j.exception.BACnetException;
+import com.serotonin.bacnet4j.event.DeviceEventAdapter;
 import com.serotonin.bacnet4j.npdu.ip.IpNetwork;
 import com.serotonin.bacnet4j.npdu.ip.IpNetworkBuilder;
+import com.serotonin.bacnet4j.service.unconfirmed.WhoIsRequest;
 import com.serotonin.bacnet4j.transport.DefaultTransport;
 import com.serotonin.bacnet4j.type.Encodable;
 import com.serotonin.bacnet4j.type.enumerated.ObjectType;
@@ -16,23 +17,23 @@ import com.serotonin.bacnet4j.type.primitive.UnsignedInteger;
 import com.serotonin.bacnet4j.util.RequestUtils;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.ObjectUtils;
 
 import javax.annotation.PostConstruct;
 import java.text.DecimalFormat;
 import java.util.*;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * @program: iot_dapc
@@ -41,6 +42,7 @@ import java.util.concurrent.TimeUnit;
  * @create: 2022-10-17 17:23
  **/
 @Service
+@EnableScheduling
 public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     private final static Logger logger = LoggerFactory.getLogger(BacnetCommunication.class);
@@ -54,14 +56,40 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @Value("${bacnet.port}")
     private int port;
 
-    private Map<String, List<ObjectIdentifier>> addressMap = new HashMap<>();
+    private Map<String, List<ObjectIdentifier>> addressMap = new ConcurrentHashMap<>();
 
-    private Map<String, RemoteDevice> deviceMap = new HashMap<>();
+    private Map<String, RemoteDevice> deviceMap = new ConcurrentHashMap<>();
 
     private LocalDevice device;
 
-    public ThreadPoolExecutor executor = new ThreadPoolExecutor(10, 20, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(10000), new CustomThreadFactory("iot-threadPool"));
+    private final ThreadPoolExecutor executor = new ThreadPoolExecutor(4, 8, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(200), new ThreadPoolExecutor.CallerRunsPolicy());
 
+    // BACnet 通信必须单线程
+    private final ExecutorService bacnetExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r);
+        t.setName("bacnet-io-thread");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // 采集互斥锁，防止重入堆积
+    private final AtomicBoolean collecting = new AtomicBoolean(false);
+
+    /**
+     * 设备连续超时计数
+     */
+    private final ConcurrentHashMap<String, AtomicInteger> timeoutCounter = new ConcurrentHashMap<>();
+
+    /**
+     * 被临时拉黑的设备（key=deviceId，value=拉黑到期时间戳）
+     */
+    private final ConcurrentHashMap<String, Long> blacklist = new ConcurrentHashMap<>();
+
+    // 连续超时阈值
+    private static final int TIMEOUT_THRESHOLD = 3;
+
+    // 拉黑时长（毫秒），这里是 10 分钟
+    private static final long BLACKLIST_DURATION_MS = 10 * 60 * 1000L;
 
     /***
      * 掩码
@@ -85,86 +113,181 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
     @PostConstruct
     public void init() {
         try {
-            //创建网络对象
-            IpNetwork network = new IpNetworkBuilder()
-                    .withLocalBindAddress(ip)
-                    .withSubnet(subnetAddress, networkPrefixLength)
-                    .withPort(port)
-                    .withReuseAddress(true)
-                    .build();
+            // 1. 创建 IP 网络（这里设置超时）
+            IpNetwork network = new IpNetworkBuilder().withLocalBindAddress(ip).withSubnet(subnetAddress, networkPrefixLength).withPort(port).withReuseAddress(true).build();
+
+            // 2. 创建 Transport（你这个版本一般只有这个构造）
             DefaultTransport transport = new DefaultTransport(network);
-            device = new LocalDevice(new Random().nextInt(10000), transport);
+
+            // 3. 创建 LocalDevice
+            device = new LocalDevice(10001, transport);
             device.initialize();
-            device.startRemoteDeviceDiscovery();
-            logger.info("设备初始化成功");
+
+            // 4. 监听 I-Am
+            device.getEventHandler().addListener(new DeviceEventAdapter() {
+                @Override
+                public void iAmReceived(RemoteDevice rd) {
+                    deviceMap.put(String.valueOf(rd.getInstanceNumber()), rd);
+                    logger.info("发现BACnet设备 instanceId={}", rd.getInstanceNumber());
+                }
+            });
+
+            // 5. 发送 Who-Is
+            device.sendGlobalBroadcast(new WhoIsRequest());
+
+            logger.info("BACnet 设备初始化成功");
             loadAddressList();
+
+            // 延迟 10 秒补发 Who-Is（解决设备启动慢、网络未就绪）
+            Executors.newSingleThreadScheduledExecutor().schedule(() -> {
+                try {
+                    device.sendGlobalBroadcast(new WhoIsRequest());
+                    logger.info("延迟补发 Who-Is");
+                } catch (Exception e) {
+                    logger.warn("延迟 Who-Is 失败", e);
+                }
+            }, 10, TimeUnit.SECONDS);
+
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("BACnet 初始化失败", e);
         }
+    }
+
+    private RemoteDevice getOrDiscoverDevice(String deviceId) {
+        RemoteDevice rd = deviceMap.get(deviceId);
+        if (rd != null) {
+            return rd;
+        }
+
+        try {
+            rd = device.getRemoteDeviceBlocking(Integer.parseInt(deviceId));
+            deviceMap.put(deviceId, rd);
+            logger.info("主动发现设备 instanceId={}", deviceId);
+            return rd;
+        } catch (Exception e) {
+            logger.warn("主动发现设备 {} 失败", deviceId);
+            return null;
+        }
+    }
+
+    @Scheduled(fixedDelay = 5 * 60 * 1000)
+    public void rediscover() {
+        device.sendGlobalBroadcast(new WhoIsRequest());
     }
 
     @Override
     public boolean processData() {
-        if (!addressMap.isEmpty()) {
-            for (String deviceId : addressMap.keySet()) {
-                //过滤一直连接不上的设备，提升读取速度
-                String[] devs = equipmentFiltration.split(",");
-                if (devs.length > 0) {
-                    if (Arrays.asList(devs).contains(deviceId)) {
-                        logger.warn("已配置设备【{}】过滤", deviceId);
-                        continue;
-                    }
-                }
+        if (!collecting.compareAndSet(false, true)) {
+            logger.warn("BACnet 正在采集中，跳过本轮调度");
+            return true;
+        }
 
-                RemoteDevice remoteDevice = null;
-                List<ObjectIdentifier> objectIdentifiers = null;
-                try {
-                    if (ObjectUtils.isEmpty(deviceMap.get(deviceId))) {
-                        RemoteDevice rd = device.getRemoteDeviceBlocking(Integer.parseInt(deviceId));
-                        deviceMap.put(deviceId, rd);
-                    }
-                    remoteDevice = deviceMap.get(deviceId);
-                    objectIdentifiers = addressMap.get(deviceId);
-                } catch (BACnetException e) {
-                    logger.error("设备【{}】连接异常", deviceId, e);
-                }
-                if (!CollectionUtils.isEmpty(objectIdentifiers) && remoteDevice != null) {
-                    RemoteDevice finalRemoteDevice = remoteDevice;
-                    List<ObjectIdentifier> finalObjectIdentifiers = objectIdentifiers;
-                    executor.execute(() -> {
-                        logger.warn("设备【{}】开始采集", deviceId);
-                        StringBuilder stringBuffer = new StringBuilder();
-                        stringBuffer.append("Active Threads: ").append(executor.getActiveCount()).append("\n");
-                        stringBuffer.append("Queue Size: ").append(executor.getQueue().size()).append("\n");
-                        stringBuffer.append("Completed Tasks: ").append(executor.getCompletedTaskCount());
-                        logger.warn("线程池信息：" + stringBuffer);
-                        try {
-                            RequestUtils.readOidPresentValues(device, finalRemoteDevice, finalObjectIdentifiers, (progress, deviceId1, oid, pid, pin, value) -> {
-                                if (StringUtils.isNotEmpty(String.valueOf(value))) {
-                                    String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
-                                    String handleValue = valueHandle(value.toString(), outParam);
-                                    logger.info("点位=========={} ，采集value========【{}】 ", outParam, handleValue);
-                                    List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(outParam);
-                                    if (!CollectionUtils.isEmpty(deviceMessagesList)) {
-                                        for (DeviceMessage deviceMessage : deviceMessagesList) {
-                                            deviceMessage.setValue(handleValue);
-                                            sendMessage(deviceMessage);
-                                        }
-                                    }
-                                    return false;
-                                }
-                                return false;
-                            });
-                        } catch (Exception e) {
-                            logger.error("读取{}设备失败", deviceId, e);
-                        }
-                    });
-                }
-            }
-        } else {
-            logger.error("加载到的点位全部为空");
+        try {
+            doCollect();
+        } finally {
+            collecting.set(false);
         }
         return true;
+    }
+
+    private void doCollect() {
+        if (addressMap.isEmpty()) {
+            logger.error("加载到的点位全部为空");
+            return;
+        }
+
+        for (String deviceId : addressMap.keySet()) {
+            String[] devs = equipmentFiltration.split(",");
+            if (devs.length > 0 && Arrays.asList(devs).contains(deviceId)) {
+                logger.warn("已配置设备【{}】过滤", deviceId);
+                continue;
+            }
+
+            Long blackUntil = blacklist.get(deviceId);
+            if (blackUntil != null) {
+                if (System.currentTimeMillis() < blackUntil) {
+                    logger.warn("设备【{}】处于拉黑期，跳过采集", deviceId);
+                    continue;
+                } else {
+                    // 拉黑到期，解除
+                    blacklist.remove(deviceId);
+                    timeoutCounter.remove(deviceId);
+                    logger.info("设备【{}】拉黑期结束，恢复采集", deviceId);
+                }
+            }
+
+            RemoteDevice remoteDevice = getOrDiscoverDevice(deviceId);
+            if (remoteDevice == null) {
+                logger.warn("设备【{}】当前不可达，跳过采集", deviceId);
+                continue;
+            }
+
+            List<ObjectIdentifier> objectIdentifiers = addressMap.get(deviceId);
+            if (CollectionUtils.isEmpty(objectIdentifiers)) {
+                continue;
+            }
+
+            bacnetExecutor.execute(() -> collectOneDevice(deviceId, remoteDevice, objectIdentifiers));
+        }
+    }
+
+    private void collectOneDevice(String deviceId, RemoteDevice remoteDevice, List<ObjectIdentifier> oids) {
+        logger.warn("设备【{}】开始采集", deviceId);
+
+        try {
+            int batchSize = 10;
+            List<List<ObjectIdentifier>> batches = new ArrayList<>();
+            for (int i = 0; i < oids.size(); i += batchSize) {
+                batches.add(oids.subList(i, Math.min(i + batchSize, oids.size())));
+            }
+
+            for (List<ObjectIdentifier> batch : batches) {
+                RequestUtils.readOidPresentValues(device, remoteDevice, batch, (progress, deviceId1, oid, pid, pin, value) -> {
+                    if (value != null) {
+                        // 成功一次就清空超时计数
+                        timeoutCounter.remove(deviceId);
+
+                        String outParam = deviceId1 + "." + ObjectType(oid.getObjectType().toString()) + "." + oid.getInstanceNumber();
+
+                        String handleValue = convertValue(value);
+                        List<DeviceMessage> list = deviceParamListMap.get(outParam);
+                        if (!CollectionUtils.isEmpty(list)) {
+                            for (DeviceMessage dm : list) {
+                                dm.setValue(handleValue);
+                                executor.execute(() -> sendMessage(dm));
+                            }
+                        }
+                    }
+                    return false;
+                });
+            }
+        } catch (com.serotonin.bacnet4j.exception.BACnetTimeoutException e) {
+            int count = timeoutCounter.computeIfAbsent(deviceId, k -> new AtomicInteger(0)).incrementAndGet();
+
+            logger.warn("设备【{}】采集超时，第 {} 次", deviceId, count);
+
+            if (count >= TIMEOUT_THRESHOLD) {
+                long until = System.currentTimeMillis() + BLACKLIST_DURATION_MS;
+                blacklist.put(deviceId, until);
+                timeoutCounter.remove(deviceId);
+                logger.error("设备【{}】连续 {} 次超时，拉黑 {} 分钟", deviceId, TIMEOUT_THRESHOLD, BLACKLIST_DURATION_MS / 60000);
+            }
+        } catch (Exception e) {
+            logger.error("读取设备【{}】失败", deviceId, e);
+        }
+    }
+
+    private String convertValue(Encodable value) {
+        if (value instanceof Real) {
+            return String.format("%.2f", ((Real) value).floatValue());
+        }
+        if (value instanceof Enumerated) {
+            return ((Enumerated) value).intValue() == 1 ? "1" : "0";
+        }
+        if (value instanceof UnsignedInteger) {
+            return String.valueOf(((UnsignedInteger) value).longValue());
+        }
+        return value.toString();
     }
 
 
@@ -207,6 +330,10 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
             Integer sn = Integer.valueOf(key[2]);
             ObjectIdentifier oid = readObjectIdentifier(dataType, sn);
             RemoteDevice rd = deviceMap.get(deviceId);
+            if (rd == null) {
+                logger.warn("设备【{}】未发现，无法下发控制指令", deviceId);
+                return;
+            }
             if (value.contains(".")) {
                 value = value.substring(0, value.indexOf("."));
             }
@@ -227,7 +354,8 @@ public class BacnetCommunication extends BaseDevice implements DisposableBean {
 
     @Override
     public void destroy() {
-
+        bacnetExecutor.shutdownNow();
+        executor.shutdownNow();
     }
 
     /***
